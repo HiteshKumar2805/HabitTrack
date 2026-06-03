@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HackerProd</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body,#root{height:100%;width:100%;overflow:hidden;}
+body{font-family:'Nunito',sans-serif;background:#1a1208;}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:rgba(252,110,32,0.35);border-radius:2px;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes panelIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:scale(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
+@keyframes toastIn{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+/* Light theme overrides */
+body.light{background:#e8e0d8;}
+body.light ::-webkit-scrollbar-thumb{background:rgba(180,80,0,0.3);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+const {useState,useEffect,useRef,useCallback,useMemo,useReducer}=React;
+
+// ── THEME ─────────────────────────────────────────────────────────
+const THEMES={
+  dark:{
+    bg:'#1a1208',wallBg:'#0e0a06',monBg:'#0a0a14',panelBg:'rgba(255,255,255,0.02)',
+    border:'rgba(255,255,255,0.07)',text:'#ffe7d0',textDim:'rgba(255,200,140,0.5)',
+    textMuted:'rgba(255,200,140,0.3)',accent:'#fc6e20',
+    cardBg:'rgba(255,255,255,0.04)',cardBorder:'rgba(255,255,255,0.07)',
+    inputBg:'rgba(255,255,255,0.07)',inputBorder:'rgba(255,255,255,0.12)',
+    deskBg:'linear-gradient(180deg,#8a5c30 0%,#6a4420 50%,#4a2e10 100%)',
+    deskEdge:'linear-gradient(180deg,#5a3810,#3a2008)',deskEdgeBorder:'#7a5228',
+    btnPrimary:{bg:'rgba(252,110,32,0.2)',border:'rgba(252,110,32,0.5)',color:'#fc6e20'},
+    btnSecondary:{bg:'rgba(255,255,255,0.06)',border:'rgba(255,255,255,0.12)',color:'rgba(255,200,140,0.7)'},
+    statBg:'rgba(255,255,255,0.05)',statBorder:'rgba(255,255,255,0.08)',
+    tag:{work:{bg:'rgba(58,120,240,0.2)',color:'#7aa0ff',border:'rgba(58,120,240,0.4)'},
+      personal:{bg:'rgba(128,80,200,0.2)',color:'#c090ff',border:'rgba(128,80,200,0.4)'},
+      urgent:{bg:'rgba(255,60,60,0.2)',color:'#ff8080',border:'rgba(255,60,60,0.4)'},
+      health:{bg:'rgba(40,200,120,0.2)',color:'#60dd99',border:'rgba(40,200,120,0.4)'},
+      finance:{bg:'rgba(220,180,40,0.2)',color:'#ddb840',border:'rgba(220,180,40,0.4)'},
+      other:{bg:'rgba(150,150,150,0.15)',color:'#aaaaaa',border:'rgba(150,150,150,0.3)'}},
+  },
+  light:{
+    bg:'#f0e8dc',wallBg:'#d8cfc4',monBg:'#1a1a2e',panelBg:'rgba(0,0,0,0.02)',
+    border:'rgba(0,0,0,0.1)',text:'#2a1800',textDim:'rgba(80,40,0,0.6)',
+    textMuted:'rgba(80,40,0,0.35)',accent:'#d05010',
+    cardBg:'rgba(255,255,255,0.6)',cardBorder:'rgba(0,0,0,0.08)',
+    inputBg:'rgba(255,255,255,0.7)',inputBorder:'rgba(0,0,0,0.15)',
+    deskBg:'linear-gradient(180deg,#c8a070 0%,#b08040 50%,#906020 100%)',
+    deskEdge:'linear-gradient(180deg,#8a6030,#6a4010)',deskEdgeBorder:'#a07840',
+    btnPrimary:{bg:'rgba(208,80,16,0.15)',border:'rgba(208,80,16,0.5)',color:'#c04808'},
+    btnSecondary:{bg:'rgba(0,0,0,0.06)',border:'rgba(0,0,0,0.15)',color:'rgba(80,40,0,0.6)'},
+    statBg:'rgba(255,255,255,0.5)',statBorder:'rgba(0,0,0,0.08)',
+    tag:{work:{bg:'rgba(58,120,240,0.15)',color:'#2a60d0',border:'rgba(58,120,240,0.3)'},
+      personal:{bg:'rgba(128,80,200,0.15)',color:'#8040c0',border:'rgba(128,80,200,0.3)'},
+      urgent:{bg:'rgba(255,60,60,0.15)',color:'#cc2020',border:'rgba(255,60,60,0.3)'},
+      health:{bg:'rgba(40,160,100,0.15)',color:'#208050',border:'rgba(40,160,100,0.3)'},
+      finance:{bg:'rgba(180,140,0,0.15)',color:'#907000',border:'rgba(180,140,0,0.3)'},
+      other:{bg:'rgba(100,100,100,0.1)',color:'#666666',border:'rgba(100,100,100,0.25)'}},
+  }
+};
+
+// ── TOAST ─────────────────────────────────────────────────────────
+function useToast(){
+  const [toasts,setToasts]=useState([]);
+  const show=useCallback((msg,type='info')=>{
+    const id=Date.now();
+    setToasts(t=>[...t.slice(-4),{id,msg,type}]);
+    setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),2800);
+  },[]);
+  return{toasts,show};
+}
+function ToastContainer({toasts,T}){
+  const colors={info:T.accent,success:'#28c840',error:'#ff5f57',warn:'#febc2e'};
+  return React.createElement('div',{style:{position:'fixed',bottom:20,right:20,zIndex:9999,display:'flex',flexDirection:'column',gap:8}},
+    toasts.map(t=>React.createElement('div',{key:t.id,style:{background:T.bg,border:`1.5px solid ${colors[t.type]||T.accent}`,color:colors[t.type]||T.accent,fontFamily:'Nunito,sans-serif',fontSize:12,fontWeight:700,padding:'9px 18px',borderRadius:20,animation:'toastIn 0.25s ease',whiteSpace:'nowrap'}},t.msg))
+  );
+}
+
+// ── AUDIO ─────────────────────────────────────────────────────────
+function useAudio(){
+  const ctx=useRef(null);
+  const getCtx=()=>{if(!ctx.current)ctx.current=new(window.AudioContext||window.webkitAudioContext)();return ctx.current;};
+  const tick=useCallback(()=>{try{const c=getCtx();const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=800;g.gain.setValueAtTime(0.04,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.04);o.start(c.currentTime);o.stop(c.currentTime+0.04);}catch(e){}},[] );
+  const bell=useCallback(()=>{try{const c=getCtx();[523,659,784,1047].forEach((f,i)=>{const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,c.currentTime+i*0.15);g.gain.linearRampToValueAtTime(0.18,c.currentTime+i*0.15+0.05);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+i*0.15+0.6);o.start(c.currentTime+i*0.15);o.stop(c.currentTime+i*0.15+0.6);});}catch(e){}},[] );
+  return{tick,bell};
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────
+function SearchModal({appData,onClose,onNavigate,T}){
+  const [q,setQ]=useState('');const ref=useRef();
+  useEffect(()=>{ref.current&&ref.current.focus();},[]);
+  const results=useMemo(()=>{
+    if(!q.trim())return[];const ql=q.toLowerCase();const r=[];
+    (appData.tasks||[]).forEach(t=>{if(t.text.toLowerCase().includes(ql))r.push({icon:'📋',title:t.text,sub:(t.tags||[]).join(', ')||t.priority+' priority',panel:'tasks'});});
+    (appData.notes||[]).forEach(n=>{if(n.title.toLowerCase().includes(ql)||n.body.toLowerCase().includes(ql))r.push({icon:'📓',title:n.title,sub:n.folder||'Notes',panel:'notes'});});
+    (appData.habits||[]).forEach(h=>{if(h.name.toLowerCase().includes(ql))r.push({icon:'🌱',title:h.name,sub:h.category||'Habits',panel:'habits'});});
+    (appData.launchItems||[]).forEach(l=>{if(l.name.toLowerCase().includes(ql))r.push({icon:l.icon||'🚀',title:l.name,sub:l.group||l.path,panel:'launcher'});});
+    return r.slice(0,8);
+  },[q,appData]);
+  return React.createElement('div',{style:{position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:9000,display:'flex',alignItems:'flex-start',justifyContent:'center',paddingTop:'12vh'},onClick:onClose},
+    React.createElement('div',{style:{width:540,background:T.bg,border:`1.5px solid ${T.accent}66`,borderRadius:14,overflow:'hidden',boxShadow:'0 20px 60px rgba(0,0,0,0.8)'},onClick:e=>e.stopPropagation()},
+      React.createElement('div',{style:{display:'flex',alignItems:'center',padding:'14px 18px',borderBottom:`1px solid ${T.border}`}},
+        React.createElement('span',{style:{fontSize:18,marginRight:10}},'🔍'),
+        React.createElement('input',{ref,value:q,onChange:e=>setQ(e.target.value),placeholder:'Search everything...',style:{flex:1,background:'transparent',border:'none',outline:'none',color:T.text,fontFamily:'Nunito,sans-serif',fontSize:14}}),
+        React.createElement('kbd',{style:{fontSize:10,color:T.textMuted,border:`1px solid ${T.border}`,borderRadius:4,padding:'2px 6px'}},'ESC')
+      ),
+      results.length>0&&React.createElement('div',{style:{maxHeight:360,overflowY:'auto'}},
+        results.map((r,i)=>React.createElement('div',{key:i,onClick:()=>{onNavigate(r.panel);onClose();},style:{display:'flex',alignItems:'center',gap:12,padding:'12px 18px',cursor:'pointer',borderBottom:`1px solid ${T.border}`},onMouseEnter:e=>e.currentTarget.style.background=T.accent+'15',onMouseLeave:e=>e.currentTarget.style.background='transparent'},
+          React.createElement('span',{style:{fontSize:20}},r.icon),
+          React.createElement('div',{style:{flex:1}},React.createElement('div',{style:{fontSize:13,color:T.text,fontWeight:600}},r.title),React.createElement('div',{style:{fontSize:10,color:T.textMuted}},r.sub)),
+          React.createElement('span',{style:{fontSize:9,color:T.accent,border:`1px solid ${T.accent}44`,borderRadius:10,padding:'2px 8px'}},r.panel)
+        ))
+      ),
+      !q.trim()&&React.createElement('div',{style:{padding:'14px 18px',color:T.textMuted,fontSize:11,lineHeight:2}},
+        '⌨️ Ctrl+1-5 panels  ·  Ctrl+F search  ·  Ctrl+N new item  ·  Ctrl+W close  ·  Esc dismiss'
+      ),
+      !results.length&&q.trim()&&React.createElement('div',{style:{padding:'24px',textAlign:'center',color:T.textMuted,fontSize:12}},'No results for "'+q+'"')
+    )
+  );
+}
+
+// ── SETTINGS MODAL ───────────────────────────────────────────────
+function SettingsModal({settings,onSave,onClose,onExport,onImport,T}){
+  const [s,setS]=useState({...settings});
+  const fileRef=useRef();
+  return React.createElement('div',{style:{position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:9000,display:'flex',alignItems:'center',justifyContent:'center'},onClick:onClose},
+    React.createElement('div',{style:{width:440,background:T.bg,border:`1.5px solid ${T.border}`,borderRadius:14,overflow:'hidden',boxShadow:'0 20px 60px rgba(0,0,0,0.8)'},onClick:e=>e.stopPropagation()},
+      React.createElement('div',{style:{padding:'16px 20px',borderBottom:`1px solid ${T.border}`,display:'flex',alignItems:'center',justifyContent:'space-between'}},
+        React.createElement('span',{style:{fontFamily:'Fredoka One,cursive',fontSize:18,color:T.accent}},'⚙️ Settings'),
+        React.createElement('button',{onClick:onClose,style:{background:'transparent',border:'none',color:T.textDim,fontSize:18,cursor:'pointer'}},'✕')
+      ),
+      React.createElement('div',{style:{padding:'20px',display:'flex',flexDirection:'column',gap:16}},
+        // Theme
+        React.createElement('div',null,
+          React.createElement('div',{style:{fontSize:11,color:T.textMuted,letterSpacing:1,textTransform:'uppercase',marginBottom:8}},'Theme'),
+          React.createElement('div',{style:{display:'flex',gap:8}},
+            ['dark','light'].map(t=>React.createElement('button',{key:t,onClick:()=>setS(x=>({...x,theme:t})),style:{flex:1,padding:'10px',background:s.theme===t?T.accent+'22':'transparent',border:`1.5px solid ${s.theme===t?T.accent:T.border}`,borderRadius:8,color:s.theme===t?T.accent:T.textDim,cursor:'pointer',fontFamily:'Nunito,sans-serif',fontSize:12,fontWeight:700}},t==='dark'?'🌙 Dark':'☀️ Light'))
+          )
+        ),
+        // Font size
+        React.createElement('div',null,
+          React.createElement('div',{style:{fontSize:11,color:T.textMuted,letterSpacing:1,textTransform:'uppercase',marginBottom:8}},'Font Size'),
+          React.createElement('div',{style:{display:'flex',gap:8,alignItems:'center'}},
+            React.createElement('input',{type:'range',min:10,max:16,value:s.fontSize||12,onChange:e=>setS(x=>({...x,fontSize:Number(e.target.value)})),style:{flex:1,accentColor:T.accent}}),
+            React.createElement('span',{style:{fontSize:13,color:T.text,width:30,textAlign:'center'}},s.fontSize||12)
+          )
+        ),
+        // Sound
+        React.createElement('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between'}},
+          React.createElement('div',null,
+            React.createElement('div',{style:{fontSize:13,color:T.text,fontWeight:700}},'Sound Effects'),
+            React.createElement('div',{style:{fontSize:11,color:T.textMuted}},'Tick & bell for Pomodoro')
+          ),
+          React.createElement('div',{onClick:()=>setS(x=>({...x,sound:!x.sound})),style:{width:44,height:24,background:s.sound?T.accent:'rgba(255,255,255,0.1)',borderRadius:12,cursor:'pointer',position:'relative',transition:'background 0.2s'}},
+            React.createElement('div',{style:{position:'absolute',top:2,left:s.sound?22:2,width:20,height:20,background:'#fff',borderRadius:'50%',transition:'left 0.2s',boxShadow:'0 1px 4px rgba(0,0,0,0.3)'}})
+          )
+        ),
+        // Data section
+        React.createElement('div',null,
+          React.createElement('div',{style:{fontSize:11,color:T.textMuted,letterSpacing:1,textTransform:'uppercase',marginBottom:8}},'Data'),
+          React.createElement('div',{style:{display:'flex',gap:8}},
+            React.createElement('button',{onClick:onExport,style:{flex:1,padding:'10px',background:'transparent',border:`1px solid ${T.border}`,borderRadius:8,color:T.textDim,cursor:'pointer',fontFamily:'Nunito,sans-serif',fontSize:12,fontWeight:700}},'📤 Export JSON'),
+            React.createElement('button',{onClick:()=>fileRef.current&&fileRef.current.click(),style:{flex:1,padding:'10px',background:'transparent',border:`1px solid ${T.border}`,borderRadius:8,color:T.textDim,cursor:'pointer',fontFamily:'Nunito,sans-serif',fontSize:12,fontWeight:700}},'📥 Import JSON'),
+            React.createElement('input',{ref:fileRef,type:'file',accept:'.json',style:{display:'none'},onChange:e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{onImport(JSON.parse(ev.target.result));onClose();}catch(err){alert('Invalid JSON file');}};r.readAsText(f);}})
+          )
+        ),
+        React.createElement('button',{onClick:()=>onSave(s),style:{padding:'12px',background:T.accent+'22',border:`1px solid ${T.accent}66`,borderRadius:10,color:T.accent,fontFamily:'Nunito,sans-serif',fontSize:13,fontWeight:800,cursor:'pointer'}},'Save Settings')
+      )
+    )
+  );
+}
+
+// ── TASKS ─────────────────────────────────────────────────────────
+const TASK_TAGS=['work','personal','urgent','health','finance','other'];
+const PRIORITY_COLORS={high:'#ff5555',med:'#fc6e20',low:'#44cc44'};
+
+function TasksPanel({appData,setAppData,onSave,toast,T,fontSize}){
+  const [input,setInput]=useState('');
+  const [priority,setPriority]=useState('med');
+  const [tags,setTags]=useState([]);
+  const [dueDate,setDueDate]=useState('');
+  const [recurring,setRecurring]=useState('none');
+  const [filter,setFilter]=useState('all');
+  const [sortBy,setSortBy]=useState('created');
+  const [showForm,setShowForm]=useState(false);
+  const inputRef=useRef();
+  const tasks=appData.tasks||[];
+
+  const addTask=useCallback(()=>{
+    if(!input.trim()){toast('⚠️ Task cannot be empty','warn');return;}
+    const t={id:Date.now(),text:input.trim(),priority,tags,done:false,created:Date.now(),
+      dueDate:dueDate||null,recurring:recurring!=='none'?recurring:null};
+    const u={...appData,tasks:[t,...tasks]};
+    setAppData(u);onSave(u);setInput('');setTags([]);setDueDate('');setRecurring('none');
+    toast('✅ Task added!','success');inputRef.current&&inputRef.current.focus();
+  },[input,priority,tags,dueDate,recurring,tasks,appData]);
+
+  const toggle=id=>{
+    const u={...appData,tasks:tasks.map(t=>{
+      if(t.id!==id)return t;
+      const done=!t.done;
+      // Schedule next if recurring and just completed
+      return{...t,done,completedAt:done?Date.now():null};
+    })};
+    setAppData(u);onSave(u);
+  };
+
+  const del=id=>{const u={...appData,tasks:tasks.filter(t=>t.id!==id)};setAppData(u);onSave(u);toast('🗑 Removed','info');};
+
+  const isOverdue=t=>{if(!t.dueDate||t.done)return false;return new Date(t.dueDate)<new Date();};
+  const isDueSoon=t=>{if(!t.dueDate||t.done)return false;const d=new Date(t.dueDate);const now=new Date();const diff=(d-now)/(1000*60*60*24);return diff>=0&&diff<=2;};
+
+  const filtered=useMemo(()=>{
+    let t=[...tasks];
+    if(filter==='active')t=t.filter(x=>!x.done);
+    if(filter==='done')t=t.filter(x=>x.done);
+    if(filter==='overdue')t=t.filter(x=>isOverdue(x));
+    if(filter==='today'){const today=new Date().toISOString().split('T')[0];t=t.filter(x=>x.dueDate===today&&!x.done);}
+    const po={high:0,med:1,low:2};
+    if(sortBy==='priority')t.sort((a,b)=>po[a.priority]-po[b.priority]);
+    if(sortBy==='due')t.sort((a,b)=>{if(!a.dueDate)return 1;if(!b.dueDate)return -1;return new Date(a.dueDate)-new Date(b.dueDate);});
+    if(sortBy==='alpha')t.sort((a,b)=>a.text.localeCompare(b.text));
+    return t;
+  },[tasks,filter,sortBy]);
+
+  const overdueCnt=tasks.filter(t=>isOverdue(t)).length;
+  const inp={background:T.inputBg,border:`1px solid ${T.inputBorder}`,color:T.text,fontFamily:'Nunito,sans-serif',fontSize,padding:'7px 10px',outline:'none',borderRadius:8,width:'100%'};
+  const btnSm=(a)=>({background:a?T.accent+'22':'transparent',border:`1px solid ${a?T.accent+'88':T.border}`,color:a?T.accent:T.textDim,fontFamily:'Nunito,sans-serif',fontSize:10,fontWeight:700,padding:'3px 9px',cursor:'pointer',borderRadius:10,transition:'all 0.15s'});
+
+  return React.createElement('div',{style:{height:'100%',display:'flex',flexDirection:'column',gap:8,overflow:'hidden',fontSize}},
+    // Stats
+    React.createElement('div',{style:{display:'flex',gap:6,flexShrink:0}},
+      [['Total',tasks.length],['Left',tasks.filter(t=>!t.done).length],['Done',tasks.filter(t=>t.done).length],['⚠️',overdueCnt]].map(([l,v])=>
+        React.createElement('div',{key:l,style:{flex:1,padding:'7px 3px',textAlign:'center',background:l==='⚠️'&&v>0?'rgba(255,85,85,0.15)':T.statBg,borderRadius:8,border:`1px solid ${l==='⚠️'&&v>0?'rgba(255,85,85,0.4)':T.statBorder}`}},
+          React.createElement('div',{style:{fontFamily:'Fredoka One,cursive',fontSize:20,color:l==='⚠️'&&v>0?'#ff5555':T.accent,lineHeight:1}},v),
+          React.createElement('div',{style:{fontSize:8,color:T.textMuted,letterSpacing:1,textTransform:'uppercase'}},l)
+        )
+      )
+    ),
+    // Quick input
+    React.createElement('div',{style:{display:'flex',gap:6,flexShrink:0}},
+      React.createElement('input',{ref:inputRef,value:input,onChange:e=>setInput(e.target.value),onKeyDown:e=>e.key==='Enter'&&addTask(),placeholder:'New task... (Enter)',style:{...inp,flex:1}}),
+      React.createElement('button',{onClick:()=>setShowForm(f=>!f),style:{...btnSm(showForm),padding:'7px 10px'}},'⚙️'),
+      React.createElement('button',{onClick:addTask,style:{background:T.btnPrimary.bg,border:`1px solid ${T.btnPrimary.border}`,color:T.btnPrimary.color,fontFamily:'Nunito,sans-serif',fontSize:12,fontWeight:700,padding:'7px 14px',cursor:'pointer',borderRadius:20}},'+ Add')
+    ),
+    // Extended form
+    showForm&&React.createElement('div',{style:{background:T.cardBg,border:`1px solid ${T.border}`,borderRadius:10,padding:'10px 12px',display:'flex',flexDirection:'column',gap:8,flexShrink:0}},
+      React.createElement('div',{style:{display:'flex',gap:8}},
+        React.createElement('div',{style:{flex:1}},
+          React.createElement('div',{style:{fontSize:10,color:T.textMuted,marginBottom:4}},'Priority'),
+          React.createElement('select',{value:priority,onChange:e=>setPriority(e.target.value),style:{...inp,padding:'5px 8px'}},
+            React.createElement('option',{value:'low'},'🟢 Low'),React.createElement('option',{value:'med'},'🟠 Med'),React.createElement('option',{value:'high'},'🔴 High')
+          )
+        ),
+        React.createElement('div',{style:{flex:1}},
+          React.createElement('div',{style:{fontSize:10,color:T.textMuted,marginBottom:4}},'Due Date'),
+          React.createElement('input',{type:'date',value:dueDate,onChange:e=>setDueDate(e.target.value),style:{...inp,padding:'5px 8px'}})
+        ),
+        React.createElement('div',{style:{flex:1}},
+          React.createElement('div',{style:{fontSize:10,color:T.textMuted,marginBottom:4}},'Repeat'),
+          React.createElement('select',{value:recurring,onChange:e=>setRecurring(e.target.value),style:{...inp,padding:'5px 8px'}},
+            React.createElement('option',{value:'none'},'None'),React.createElement('option',{value:'daily'},'Daily'),React.createElement('option',{value:'weekly'},'Weekly'),React.createElement('option',{value:'monthly'},'Monthly')
+          )
+        )
+      ),
+      React.createElement('div',null,
+        React.createElement('div',{style:{fontSize:10,color:T.textMuted,marginBottom:4}},'Tags'),
+        React.createElement('div',{style:{display:'flex',gap:4,flexWrap:'wrap'}},
+          TASK_TAGS.map(tag=>React.createElement('button',{key:tag,onClick:()=>setTags(t=>t.includes(tag)?t.filter(x=>x!==tag):[...t,tag]),style:{...btnSm(tags.includes(tag)),fontSize:10}},tag))
+        )
+      )
+    ),
+    // Filter + Sort
+    React.createElement('div',{style:{display:'flex',gap:5,flexShrink:0,flexWrap:'wrap',alignItems:'center'}},
+      ['all','active','done','overdue','today'].map(f=>React.createElement('button',{key:f,onClick:()=>setFilter(f),style:btnSm(filter===f)},f.charAt(0).toUpperCase()+f.slice(1)+(f==='overdue'&&overdueCnt>0?' ('+overdueCnt+')':''))),
+      React.createElement('select',{value:sortBy,onChange:e=>setSortBy(e.target.value),style:{marginLeft:'auto',background:T.cardBg,border:`1px solid ${T.border}`,color:T.textDim,fontFamily:'Nunito,sans-serif',fontSize:10,padding:'3px 8px',borderRadius:10,outline:'none',cursor:'pointer'}},
+        React.createElement('option',{value:'created'},'↓ Recent'),React.createElement('option',{value:'priority'},'↓ Priority'),React.createElement('option',{value:'due'},'↓ Due Date'),React.createElement('option',{value:'alpha'},'↓ A-Z')
+      )
+    ),
+    // List
+    React.createElement('div',{style:{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',gap:5}},
+      !filtered.length&&React.createElement('div',{style:{textAlign:'center',padding:'30px 10px',color:T.textMuted,fontSize:11}},'Nothing here 😄'),
+      filtered.map(t=>{
+        const over=isOverdue(t),soon=isDueSoon(t);
+        const lBorder=over&&!t.done?'#ff5555':PRIORITY_COLORS[t.priority];
+        return React.createElement('div',{key:t.id,style:{display:'flex',alignItems:'flex-start',gap:9,padding:'9px 12px',background:over&&!t.done?'rgba(255,85,85,0.06)':T.cardBg,border:`1px solid ${over&&!t.done?'rgba(255,85,85,0.3)':T.cardBorder}`,borderLeft:`3px solid ${lBorder}`,borderRadius:8,opacity:t.done?0.4:1,animation:'fadeUp 0.2s ease'}},
+          React.createElement('div',{onClick:()=>toggle(t.id),style:{width:16,height:16,border:`1.5px solid ${t.done?T.accent:'rgba(255,255,255,0.2)'}`,borderRadius:4,background:t.done?T.accent+'33':'transparent',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,marginTop:1,fontSize:10,color:T.accent}},t.done?'✓':''),
+          React.createElement('div',{style:{flex:1,minWidth:0}},
+            React.createElement('div',{style:{fontSize,color:T.text,textDecoration:t.done?'line-through':'none',marginBottom:t.tags&&t.tags.length>0?4:0}},t.text),
+            React.createElement('div',{style:{display:'flex',gap:4,flexWrap:'wrap',alignItems:'center'}},
+              t.dueDate&&React.createElement('span',{style:{fontSize:9,padding:'1px 6px',borderRadius:6,background:over?'rgba(255,85,85,0.2)':soon?'rgba(255,180,0,0.2)':'rgba(255,255,255,0.07)',color:over?'#ff8080':soon?'#ffcc40':T.textMuted,border:`1px solid ${over?'rgba(255,85,85,0.4)':soon?'rgba(255,180,0,0.4)':T.border}`}},
+                (over&&!t.done?'⚠️ Overdue: ':soon&&!t.done?'⏰ Due: ':'📅 ')+t.dueDate),
+              t.recurring&&React.createElement('span',{style:{fontSize:9,padding:'1px 6px',borderRadius:6,background:'rgba(100,200,255,0.1)',color:'#80ccff',border:'1px solid rgba(100,200,255,0.2)'}},'🔄 '+t.recurring),
+              (t.tags||[]).map(tag=>React.createElement('span',{key:tag,style:{fontSize:9,padding:'1px 6px',borderRadius:6,background:T.tag[tag]?.bg||T.tag.other.bg,color:T.tag[tag]?.color||T.tag.other.color,border:`1px solid ${T.tag[tag]?.border||T.tag.other.border}`}},tag))
+            )
+          ),
+          React.createElement('span',{onClick:()=>del(t.id),style:{cursor:'pointer',color:'rgba(255,255,255,0.15)',fontSize:13,flexShrink:0,marginTop:1}},'\u2715')
+        );
+      })
+    )
+  );
+}
+
+// ── NOTES ────────────────────────────────────────────────────────
+function NotesPanel({appData,setAppData,onSave,toast,T,fontSize}){
+  const [curId,setCurId]=useState(null);
+  const [preview,setPreview]=useState(false);
+  const [folder,setFolder]=useState('All');
+  const [newFolder,setNewFolder]=useState('');
+  const notes=appData.notes||[];
+  const folders=['All',...new Set(notes.map(n=>n.folder||'General').filter(Boolean))];
+  const cur=notes.find(n=>n.id===curId);
+  const saveRef=useRef(null);
+
+  const scheduleSave=useCallback((data)=>{clearTimeout(saveRef.current);saveRef.current=setTimeout(()=>onSave(data),600);},[onSave]);
+
+  const newNote=()=>{
+    const n={id:Date.now(),title:'Untitled Note',body:'',folder:folder==='All'?'General':folder,pinned:false,updated:Date.now(),created:Date.now()};
+    const u={...appData,notes:[n,...notes]};
+    setAppData(u);onSave(u);setCurId(n.id);
+  };
+
+  const update=(field,val)=>{
+    const u={...appData,notes:notes.map(n=>n.id===curId?{...n,[field]:val,updated:Date.now()}:n)};
+    setAppData(u);scheduleSave(u);
+  };
+
+  const del=()=>{
+    if(!curId)return;
+    const u={...appData,notes:notes.filter(n=>n.id!==curId)};
+    setAppData(u);onSave(u);setCurId(null);toast('🗑 Note deleted','info');
+  };
+
+  const togglePin=()=>{
+    if(!curId)return;
+    const u={...appData,notes:notes.map(n=>n.id===curId?{...n,pinned:!n.pinned}:n)};
+    setAppData(u);onSave(u);
+  };
+
+  const exportNote=()=>{
+    if(!cur)return;
+    const blob=new Blob([`# ${cur.title}\n\n${cur.body}`],{type:'text/markdown'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=cur.title.replace(/[^a-z0-9]/gi,'_')+'.md';a.click();
+    toast('📤 Note exported!','success');
+  };
+
+  const renderPreview=text=>text
+    .replace(/^### (.+)$/gm,`<h3 style="color:${T.accent};margin:8px 0 4px">$1</h3>`)
+    .replace(/^## (.+)$/gm,`<h2 style="color:${T.accent};margin:10px 0 4px">$1</h2>`)
+    .replace(/^# (.+)$/gm,`<h1 style="color:${T.accent};margin:12px 0 6px">$1</h1>`)
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`(.+?)`/g,`<code style="background:${T.accent}22;padding:1px 5px;border-radius:4px;font-size:11px">$1</code>`)
+    .replace(/^- (.+)$/gm,`<div style="display:flex;gap:6px;margin:2px 0"><span style="color:${T.accent}">•</span><span>$1</span></div>`)
+    .replace(/\n/g,'<br>');
+
+  const visibleNotes=notes
+    .filter(n=>folder==='All'||(n.folder||'General')===folder)
+    .sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.updated-a.updated));
+
+  const inp={background:T.inputBg,border:`1px solid ${T.inputBorder}`,color:T.text,fontFamily:'Nunito,sans-serif',fontSize,padding:'7px 10px',outline:'none',borderRadius:8};
+  const btnSm=(a)=>({background:a?T.accent+'22':'transparent',border:`1px solid ${a?T.accent+'66':T.border}`,color:a?T.accent:T.textDim,fontFamily:'Nunito,sans-serif',fontSize:10,fontWeight:700,padding:'4px 10px',cursor:'pointer',borderRadius:10});
+
+  return React.createElement('div',{style:{display:'flex',gap:10,height:'100%',overflow:'hidden',fontSize}},
+    // Sidebar
+    React.createElement('div',{style:{width:170,flexShrink:0,display:'flex',flexDirection:'column',gap:4,overflow:'hidden'}},
+      React.createElement('button',{onClick:newNote,style:{background:T.btnPrimary.bg,border:`1px solid ${T.btnPrimary.border}`,color:T.btnPrimary.color,fontFamily:'Nunito,sans-serif',fontSize:11,fontWeight:700,padding:'8px',cursor:'pointer',borderRadius:20,marginBottom:2,width:'100%'}},'+ New Note'),
+      // Folders
+      React.createElement('div',{style:{display:'flex',gap:3,flexWrap:'wrap',marginBottom:4}},
+        folders.map(f=>React.createElement('button',{key:f,onClick:()=>setFolder(f),style:{...btnSm(folder===f),fontSize:9,padding:'2px 7px'}},f))
+      ),
+      // Note list
+      React.createElement('div',{style:{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',gap:3}},
+        !visibleNotes.length&&React.createElement('div',{style:{textAlign:'center',padding:'16px 4px',fontSize:10,color:T.textMuted}},'No notes'),
+        visibleNotes.map(n=>React.createElement('div',{key:n.id,onClick:()=>setCurId(n.id),style:{padding:'8px 10px',background:n.id===curId?T.accent+'18':T.cardBg,border:`1px solid ${T.cardBorder}`,borderLeft:`2px solid ${n.id===curId?T.accent:'transparent'}`,borderRadius:7,cursor:'pointer'}},
+          React.createElement('div',{style:{display:'flex',alignItems:'center',gap:4}},
+            n.pinned&&React.createElement('span',{style:{fontSize:9}},'📌'),
+            React.createElement('div',{style:{fontSize:11,color:T.text,fontWeight:700,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',flex:1}},n.title||'Untitled')
+          ),
+          React.createElement('div',{style:{fontSize:8,color:T.textMuted,marginTop:2}},
+            (n.folder||'General')+' · '+new Date(n.updated).toLocaleDateString()
+          )
+        ))
+      )
+    ),
+    // Editor
+    React.createElement('div',{style:{flex:1,display:'flex',flexDirection:'column',gap:7,minWidth:0,overflow:'hidden'}},
+      !cur
+        ?React.createElement('div',{style:{margin:'auto',textAlign:'center',color:T.textMuted}},
+            React.createElement('div',{style:{fontSize:36,marginBottom:8}},'📓'),
+            'Select or create a note',
+            React.createElement('div',null,React.createElement('button',{onClick:newNote,style:{marginTop:12,background:T.btnPrimary.bg,border:`1px solid ${T.btnPrimary.border}`,color:T.btnPrimary.color,fontFamily:'Nunito,sans-serif',fontSize:11,fontWeight:700,padding:'7px 16px',cursor:'pointer',borderRadius:20}},'+ New Note'))
+          )
+        :React.createElement(React.Fragment,null,
+          React.createElement('div',{style:{display:'flex',gap:6,alignItems:'center',flexShrink:0}},
+            React.createElement('input',{value:cur.title,onChange:e=>update('title',e.target.value),style:{...inp,flex:1,fontFamily:'Caveat,cursive',fontSize:20,fontWeight:700,background:'transparent',border:'none',borderBottom:`1.5px solid ${T.accent}55`,borderRadius:0,color:T.accent,padding:'4px 2px'}}),
+            React.createElement('select',{value:cur.folder||'General',onChange:e=>update('folder',e.target.value),style:{...inp,width:'auto',padding:'4px 6px',fontSize:10}},
+              folders.filter(f=>f!=='All').concat(['General','Work','Personal','Archive']).filter((v,i,a)=>a.indexOf(v)===i).map(f=>React.createElement('option',{key:f,value:f},f))
+            ),
+            React.createElement('button',{onClick:togglePin,style:{...btnSm(cur.pinned),padding:'4px 8px'}},cur.pinned?'📌':'📍'),
+            React.createElement('button',{onClick:()=>setPreview(p=>!p),style:{...btnSm(preview)}},preview?'✏️':'👁'),
+            React.createElement('button',{onClick:exportNote,title:'Export as .md',style:{...btnSm(false)}},'📤'),
+            React.createElement('button',{onClick:del,style:{background:'transparent',border:`1px solid rgba(255,80,80,0.3)`,color:'rgba(255,120,120,0.6)',fontFamily:'Nunito,sans-serif',fontSize:10,fontWeight:700,padding:'4px 8px',cursor:'pointer',borderRadius:10}},'🗑')
+          ),
+          preview
+            ?React.createElement('div',{style:{flex:1,minHeight:0,overflowY:'auto',padding:'10px 12px',background:T.cardBg,borderRadius:8,border:`1px solid ${T.border}`,color:T.text,fontSize,lineHeight:1.8},dangerouslySetInnerHTML:{__html:renderPreview(cur.body)}})
+            :React.createElement('textarea',{value:cur.body,onChange:e=>update('body',e.target.value),placeholder:'Start writing...\n\nMarkdown: # heading, **bold**, *italic*, `code`, - list',style:{...inp,flex:1,minHeight:0,resize:'none',lineHeight:1.8,fontFamily:'Nunito,sans-serif'}}),
+          React.createElement('div',{style:{display:'flex',gap:12,flexShrink:0,fontSize:9,color:T.textMuted}},
+            React.createElement('span',null,(cur.body.trim().split(/\s+/).filter(Boolean).length||0)+' words'),
+            React.createElement('span',null,cur.body.length+' chars'),
+            React.createElement('span',{style:{marginLeft:'auto'}},'Saved '+new Date(cur.updated).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))
+          )
+        )
+    )
+  );
+}
+
+// ── POMODORO REDUCER ──────────────────────────────────────────────
+function pomoReducer(state,action){
+  const ms=(mode,s)=>mode==='focus'?s.fm*60:mode==='short'?s.sm*60:s.lm*60;
+  switch(action.type){
+    case 'TOGGLE':return{...state,running:!state.running};
+    case 'TICK':return state.secsLeft<=0?state:{...state,secsLeft:state.secsLeft-1};
+    case 'SESSION_END':{
+      const ib=state.mode!=='focus';
+      let nm=ib?'focus':((state.cycle+1)>=state.pl?'long':'short');
+      const nc=ib?state.cycle:(state.cycle+1)>=state.pl?0:state.cycle+1;
+      const ns=ms(nm,state);
+      const msg=ib?'⚡ Back to work!':nm==='long'?'🎉 Long break!':'☕ Short break!';
+      const entry={ts:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),msg};
+      const stats=ib?state.stats:{...state.stats,today:(state.stats.today||0)+1,total:(state.stats.total||0)+1,mins:(state.stats.mins||0)+state.fm};
+      return{...state,running:false,mode:nm,secsLeft:ns,totalSecs:ns,cycle:nc,log:[...state.log,entry].slice(-20),stats};
+    }
+    case 'RESET':{return{...state,running:false,mode:'focus',secsLeft:state.fm*60,totalSecs:state.fm*60,cycle:0};}
+    case 'SKIP':return pomoReducer(state,{type:'SESSION_END'});
+    case 'SET':return{...state,[action.k]:action.v,secsLeft:ms(state.mode,{...state,[action.k]:action.v}),totalSecs:ms(state.mode,{...state,[action.k]:action.v})};
+    default:return state;
+  }
+}
+const initPomo={running:false,mode:'focus',secsLeft:1500,totalSecs:1500,cycle:0,fm:25,sm:5,lm:15,pl:4,log:[],stats:{today:0,total:0,mins:0},sessionName:''};
+
+function PomodoroPanel({pomoState,dispatch,toast,T,fontSize,audio,soundEnabled}){
+  const {running,mode,secsLeft,totalSecs,log,stats,sessionName}=pomoState;
+  const CIRC=2*Math.PI*70;
+  const offset=CIRC*(1-secsLeft/totalSecs);
+  const m=String(Math.floor(secsLeft/60)).padStart(2,'0'),s=String(secsLeft%60).padStart(2,'0');
+  const ts=m+':'+s,isBreak=mode!=='focus';
+  const inp={background:T.inputBg,border:`1px solid ${T.inputBorder}`,color:T.text,fontFamily:'Nunito,sans-serif',fontSize,padding:'5px 8px',outline:'none',borderRadius:6};
+  const btn=(p)=>({background:p?T.btnPrimary.bg:T.btnSecondary.bg,border:`1px solid ${p?T.btnPrimary.border:T.btnSecondary.border}`,color:p?T.btnPrimary.color:T.btnSecondary.color,fontFamily:'Nunito,sans-serif',fontSize:11,fontWeight:700,padding:'7px 14px',cursor:'pointer',borderRadius:20});
+
+  return React.createElement('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',gap:12,padding:'8px 0',height:'100%',overflowY:'auto',fontSize}},
+    React.createElement('div',{style:{position:'relative',width:180,height:180,flexShrink:0}},
+      React.createElement('svg',{width:180,height:180,viewBox:'-16 -16 172 172',style:{transform:'rotate(-90deg)',overflow:'visible'}},
+        React.createElement('circle',{cx:70,cy:70,r:70,fill:'none',stroke:T.accent+'15',strokeWidth:6}),
+        React.createElement('circle',{cx:70,cy:70,r:70,fill:'none',stroke:isBreak?T.text:T.accent,strokeWidth:18,strokeLinecap:'round',opacity:0.08,strokeDasharray:CIRC,strokeDashoffset:offset,style:{transition:'stroke-dashoffset 1s linear'}}),
+        React.createElement('circle',{cx:70,cy:70,r:70,fill:'none',stroke:isBreak?T.text:T.accent,strokeWidth:8,strokeLinecap:'round',opacity:0.22,strokeDasharray:CIRC,strokeDashoffset:offset,style:{transition:'stroke-dashoffset 1s linear'}}),
+        React.createElement('circle',{cx:70,cy:70,r:70,fill:'none',stroke:isBreak?T.text:T.accent,strokeWidth:4,strokeLinecap:'round',strokeDasharray:CIRC,strokeDashoffset:offset,style:{transition:'stroke-dashoffset 1s linear'}})
+      ),
+      React.createElement('div',{style:{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}},
+        React.createElement('div',{style:{fontFamily:'Fredoka One,cursive',fontSize:44,color:isBreak?T.textDim:T.text,lineHeight:1,letterSpacing:2,animation:running?'pulse 1s ease-in-out infinite':undefined}},ts),
+        React.createElement('div',{style:{fontSize:8,letterSpacing:3,color:T.textMuted,marginTop:4,textTransform:'uppercase'}},mode==='focus'?'Focus':mode==='short'?'Short Break':'Long Break'),
+        sessionName&&React.createElement('div',{style:{fontSize:9,color:T.accent,marginTop:2,maxWidth:120,textAlign:'center',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},sessionName)
+      )
+    ),
+    // Session name
+    React.createElement('input',{value:sessionName,onChange:e=>dispatch({type:'SET',k:'sessionName',v:e.target.value}),placeholder:'What are you working on?',style:{...inp,width:'90%',textAlign:'center',fontSize:11,flexShrink:0}}),
+    // Controls
+    React.createElement('div',{style:{display:'flex',gap:8,flexShrink:0}},
+      React.createElement('button',{onClick:()=>dispatch({type:'TOGGLE'}),style:btn(true)},running?'⏸ Pause':'▶ Start'),
+      React.createElement('button',{onClick:()=>dispatch({type:'RESET'}),style:btn(false)},'⟳'),
+      React.createElement('button',{onClick:()=>dispatch({type:'SKIP'}),style:btn(false)},'⏭')
+    ),
+    // Settings
+    React.createElement('div',{style:{display:'flex',gap:10,flexShrink:0,flexWrap:'wrap',justifyContent:'center'}},
+      [['Focus',pomoState.fm,'fm'],['Short',pomoState.sm,'sm'],['Long',pomoState.lm,'lm'],['→Long',pomoState.pl,'pl']].map(([l,v,k])=>
+        React.createElement('div',{key:k,style:{display:'flex',flexDirection:'column',alignItems:'center',gap:3}},
+          React.createElement('div',{style:{fontSize:8,color:T.textMuted,letterSpacing:1,textTransform:'uppercase'}},l),
+          React.createElement('input',{type:'number',value:v,onChange:e=>dispatch({type:'SET',k,v:Number(e.target.value)}),style:{...inp,width:50,textAlign:'center',fontFamily:'Fredoka One,cursive',fontSize:17,padding:'3px 2px'}})
+        )
+      )
+    ),
+    // Stats
+    React.createElement('div',{style:{display:'flex',gap:18,flexShrink:0}},
+      [['Today',stats.today||0],['Total',stats.total||0],['Mins',stats.mins||0]].map(([l,v])=>
+        React.createElement('div',{key:l,style:{textAlign:'center',fontSize:9,color:T.textMuted,letterSpacing:1,textTransform:'uppercase'}},
+          React.createElement('div',{style:{fontFamily:'Fredoka One,cursive',fontSize:26,color:T.accent,lineHeight:1}},v),l
+        )
+      )
+    ),
+    // Log
+    React.createElement('div',{style:{width:'100%',background:T.cardBg,border:`1px solid ${T.border}`,padding:'6px 10px',fontSize:9,color:T.textMuted,maxHeight:80,overflowY:'auto',lineHeight:2,borderRadius:6,flexShrink:0}},
+      React.createElement('div',{style:{letterSpacing:1,marginBottom:2,color:T.textMuted}},'SESSION LOG'),
+      log.map((e,i)=>React.createElement('div',{key:i},React.createElement('span',{style:{color:T.accent,marginRight:5}},'['+e.ts+']'),e.msg))
+    )
+  );
+}
+
+// ── LAUNCHER ─────────────────────────────────────────────────────
+function LauncherPanel({appData,setAppData,onSave,toast,T,fontSize}){
+  const [name,setName]=useState('');
+  const [path,setPath]=useState('');
+  const [icon,setIcon]=useState('');
+  const [group,setGroup]=useState('General');
+  const [isCmd,setIsCmd]=useState(false);
+  const [search,setSearch]=useState('');
+  const [activeGroup,setActiveGroup]=useState('All');
+  const items=appData.launchItems||[];
+  const groups=['All',...new Set(items.map(i=>i.group||'General'))];
+
+  const add=async()=>{
+    if(!name.trim()||!path.trim()){toast('⚠️ Name and path required!','warn');return;}
+    const u={...appData,launchItems:[...items,{id:Date.now(),name:name.trim(),path:path.trim(),icon:icon.trim()||'📁',group:group||'General',isCmd,usedAt:null,useCount:0}]};
+    setAppData(u);onSave(u);setName('');setPath('');setIcon('');toast('🚀 Added!','success');
+  };
+
+  const del=id=>{const u={...appData,launchItems:items.filter(i=>i.id!==id)};setAppData(u);onSave(u);};
+
+  const open=async item=>{
+    try{
+      let result;
+      if(item.isCmd){
+        // Run terminal command
+        result=await window.api.runCommand(item.path);
+      }else{
+        result=await window.api.openPath(item.path);
+      }
+      if(result&&!result.ok){toast('❌ '+result.error,'error');return;}
+      // Update usage
+      const u={...appData,launchItems:items.map(i=>i.id===item.id?{...i,usedAt:Date.now(),useCount:(i.useCount||0)+1}:i)};
+      setAppData(u);onSave(u);
+      toast('🚀 '+item.name,'success');
+    }catch(e){toast('❌ Failed','error');}
+  };
+
+  const pick=async()=>{try{const p=await window.api.pickPath();if(p)setPath(p);}catch(e){}};
+
+  const filtered=items
+    .filter(i=>(activeGroup==='All'||(i.group||'General')===activeGroup))
+    .filter(i=>!search||i.name.toLowerCase().includes(search.toLowerCase())||i.path.toLowerCase().includes(search.toLowerCase()))
+    .sort((a,b)=>(b.usedAt||0)-(a.usedAt||0));
+
+  const inp={background:T.inputBg,border:`1px solid ${T.inputBorder}`,color:T.text,fontFamily:'Nunito,sans-serif',fontSize,padding:'7px 10px',outline:'none',borderRadius:8};
+  const btnSm=(a)=>({background:a?T.accent+'22':'transparent',border:`1px solid ${a?T.accent+'66':T.border}`,color:a?T.accent:T.textDim,fontFamily:'Nunito,sans-serif',fontSize:10,fontWeight:700,padding:'3px 9px',cursor:'pointer',borderRadius:10});
+
+  return React.createElement('div',{style:{height:'100%',display:'flex',flexDirection:'column',gap:8,overflow:'hidden',fontSize}},
+    // Add
+    React.createElement('div',{style:{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',flexShrink:0}},
+      React.createElement('input',{value:name,onChange:e=>setName(e.target.value),placeholder:'Name...',style:{...inp,flex:1,minWidth:80}}),
+      React.createElement('input',{value:path,onChange:e=>setPath(e.target.value),placeholder:isCmd?'Command..':'/path/to/file',style:{...inp,flex:2,minWidth:100}}),
+      React.createElement('input',{value:icon,onChange:e=>setIcon(e.target.value),placeholder:'🚀',style:{...inp,width:48,textAlign:'center'}}),
+      React.createElement('input',{value:group,onChange:e=>setGroup(e.target.value),placeholder:'Group',style:{...inp,width:80}}),
+      React.createElement('button',{onClick:()=>setIsCmd(c=>!c),style:{...btnSm(isCmd),padding:'7px 10px',title:'Toggle command mode'},title:isCmd?'Command mode':'File mode'},isCmd?'⌨️':'📂'),
+      !isCmd&&React.createElement('button',{onClick:pick,style:{...btnSm(false),padding:'7px 10px'}},'📂'),
+      React.createElement('button',{onClick:add,style:{background:T.btnPrimary.bg,border:`1px solid ${T.btnPrimary.border}`,color:T.btnPrimary.color,fontFamily:'Nunito,sans-serif',fontSize:12,fontWeight:700,padding:'7px 14px',cursor:'pointer',borderRadius:20}},'+ Add')
+    ),
+    // Groups + search
+    React.createElement('div',{style:{display:'flex',gap:6,flexShrink:0,alignItems:'center'}},
+      React.createElement('div',{style:{display:'flex',gap:4,flex:1,flexWrap:'wrap'}},groups.map(g=>React.createElement('button',{key:g,onClick:()=>setActiveGroup(g),style:btnSm(activeGroup===g)},g))),
+      items.length>4&&React.createElement('input',{value:search,onChange:e=>setSearch(e.target.value),placeholder:'🔍 Search...',style:{...inp,width:130,padding:'4px 8px',fontSize:10}})
+    ),
+    // Grid
+    React.createElement('div',{style:{flex:1,overflowY:'auto',display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:8,alignContent:'start'}},
+      !filtered.length&&React.createElement('div',{style:{gridColumn:'1/-1',textAlign:'center',padding:'40px 10px',color:T.textMuted,fontSize:12}},
+        React.createElement('div',{style:{fontSize:32,marginBottom:8}},'🚀'),'No shortcuts yet!'
+      ),
+      filtered.map(item=>React.createElement('div',{key:item.id,onClick:()=>open(item),
+        style:{background:T.cardBg,border:`1px solid ${T.cardBorder}`,borderTop:`2px solid ${T.accent}66`,padding:12,cursor:'pointer',borderRadius:8,display:'flex',flexDirection:'column',gap:4,position:'relative',transition:'all 0.15s'},
+        onMouseEnter:e=>{e.currentTarget.style.background=T.accent+'15';e.currentTarget.style.transform='translateY(-2px)';},
+        onMouseLeave:e=>{e.currentTarget.style.background=T.cardBg;e.currentTarget.style.transform='translateY(0)';}
+      },
+        React.createElement('div',{style:{display:'flex',alignItems:'center',gap:6}},
+          React.createElement('span',{style:{fontSize:20}},item.icon),
+          item.isCmd&&React.createElement('span',{style:{fontSize:8,padding:'1px 4px',background:'rgba(100,200,255,0.15)',color:'#80ccff',borderRadius:4,border:'1px solid rgba(100,200,255,0.3)'}},'CMD')
+        ),
+        React.createElement('div',{style:{fontSize:11,color:T.text,fontWeight:700}},item.name),
+        React.createElement('div',{style:{fontSize:8,color:T.textMuted,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},item.path),
+        React.createElement('div',{style:{display:'flex',gap:4,alignItems:'center'}},
+          React.createElement('span',{style:{fontSize:8,color:T.textMuted}},(item.group||'General')),
+          item.useCount>0&&React.createElement('span',{style:{fontSize:8,color:T.accent,marginLeft:'auto'}},item.useCount+'x')
+        ),
+        React.createElement('span',{onClick:e=>{e.stopPropagation();del(item.id);},style:{position:'absolute',top:6,right:8,fontSize:12,color:'rgba(255,255,255,0.2)',cursor:'pointer'}},'\u2715')
+      ))
+    )
+  );
+}
+
+// ── HABITS ───────────────────────────────────────────────────────
+const HABIT_CATS=['health','work','personal','finance','learning','other'];
+const MONTH_NAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function HabitTrackerPanel({appData,setAppData,onSave,toast,T,fontSize}){
+  const [newHabit,setNewHabit]=useState('');
+  const [newEmoji,setNewEmoji]=useState('⭐');
+  const [newCat,setNewCat]=useState('health');
+  const [newNote,setNewNote]=useState('');
+  const [weekOffset,setWeekOffset]=useState(0);
+  const [view,setView]=useState('week'); // week|month
+  const [showArchived,setShowArchived]=useState(false);
+  const habits=Array.isArray(appData&&appData.habits)?appData.habits:[];
+  const today=new Date().toDateString();
+
+  const getWeekDays=useCallback((offset)=>{
+    const now=new Date();const dow=now.getDay();
+    const mon=new Date(now);mon.setDate(now.getDate()-(dow===0?6:dow-1)+offset*7);mon.setHours(0,0,0,0);
+    return Array.from({length:7}).map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);
+      return{date:d.toDateString(),label:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i],dayNum:d.getDate(),
+        isToday:d.toDateString()===today,isFuture:d>new Date()};
+    });
+  },[today]);
+
+  const getMonthDays=useCallback(()=>{
+    const now=new Date();const year=now.getFullYear();const month=now.getMonth();
+    const first=new Date(year,month,1);const last=new Date(year,month+1,0);
+    const days=[];
+    for(let d=new Date(first);d<=last;d.setDate(d.getDate()+1))days.push({date:new Date(d).toDateString(),dayNum:d.getDate(),dow:d.getDay(),isToday:new Date(d).toDateString()===today,isFuture:new Date(d)>new Date()});
+    return{days,month,year,firstDow:first.getDay()===0?6:first.getDay()-1};
+  },[today]);
+
+  const weekDays=useMemo(()=>getWeekDays(weekOffset),[weekOffset,getWeekDays]);
+  const monthData=useMemo(()=>getMonthDays(),[getMonthDays]);
+  const activeHabits=habits.filter(h=>!h.archived);
+  const doneToday=activeHabits.filter(h=>h.logs&&h.logs[today]).length;
+  const pct=activeHabits.length>0?Math.round(doneToday/activeHabits.length*100):0;
+  const bestStreak=habits.length>0?Math.max(...habits.map(h=>h.streak||0)):0;
+
+  const addHabit=()=>{
+    if(!newHabit.trim()){toast('⚠️ Name required','warn');return;}
+    const h={id:Date.now(),name:newHabit.trim(),emoji:newEmoji||'⭐',category:newCat,note:newNote.trim(),logs:{},streak:0,archived:false,created:Date.now()};
+    const u={...appData,habits:[...habits,h]};
+    setAppData(u);onSave(u);toast('🌱 Habit added!','success');
+    setNewHabit('');setNewEmoji('⭐');setNewNote('');
+  };
+
+  const toggleDay=useCallback((id,date)=>{
+    if(new Date(date)>new Date())return;
+    const u={...appData,habits:habits.map(h=>{
+      if(h.id!==id)return h;
+      const logs={...h.logs};
+      if(logs[date])delete logs[date];else logs[date]=true;
+      let streak=0,dd=new Date();dd.setHours(0,0,0,0);
+      while(logs[dd.toDateString()]){streak++;dd.setDate(dd.getDate()-1);}
+      return{...h,logs,streak};
+    })};
+    setAppData(u);onSave(u);
+  },[appData,habits,onSave]);
+
+  const archive=id=>{const u={...appData,habits:habits.map(h=>h.id===id?{...h,archived:!h.archived}:h)};setAppData(u);onSave(u);toast('📦 Archived','info');};
+  const del=id=>{const u={...appData,habits:habits.filter(h=>h.id!==id)};setAppData(u);onSave(u);toast('🗑 Deleted','info');};
+
+  const visibleHabits=habits.filter(h=>showArchived?h.archived:!h.archived);
+  const inp={background:T.inputBg,border:`1px solid ${T.inputBorder}`,color:T.text,fontFamily:'Nunito,sans-serif',fontSize,padding:'7px 10px',outline:'none',borderRadius:8};
+  const btnSm=(a)=>({background:a?T.accent+'22':'transparent',border:`1px solid ${a?T.accent+'66':T.border}`,color:a?T.accent:T.textDim,fontFamily:'Nunito,sans-serif',fontSize:10,fontWeight:700,padding:'3px 9px',cursor:'pointer',borderRadius:10,transition:'all 0.15s'});
+
+  return React.createElement('div',{style:{display:'flex',flexDirection:'column',gap:10,height:'100%',minHeight:0,fontSize}},
+    // Stats
+    React.createElement('div',{style:{display:'flex',gap:6,flexShrink:0}},
+      [['Today',doneToday+'/'+activeHabits.length],['Done',pct+'%'],['Best',bestStreak>0?bestStreak+'🔥':'—'],['Total',activeHabits.length]].map(([l,v])=>
+        React.createElement('div',{key:l,style:{flex:1,padding:'8px 4px',textAlign:'center',background:T.statBg,borderRadius:8,border:`1px solid ${T.statBorder}`}},
+          React.createElement('div',{style:{fontFamily:'Fredoka One,cursive',fontSize:18,color:T.accent,lineHeight:1}},v),
+          React.createElement('div',{style:{fontSize:8,color:T.textMuted,letterSpacing:1,textTransform:'uppercase',marginTop:2}},l)
+        )
+      )
+    ),
+    // Progress
+    activeHabits.length>0&&React.createElement('div',{style:{flexShrink:0}},
+      React.createElement('div',{style:{height:6,background:T.statBg,borderRadius:3}}),
+      React.createElement('div',{style:{height:6,background:'linear-gradient(90deg,'+T.accent+',#ff9a50)',borderRadius:3,width:pct+'%',marginTop:-6,transition:'width 0.5s',boxShadow:'0 0 10px '+T.accent+'66'}})
+    ),
+    // Add habit
+    React.createElement('div',{style:{background:T.cardBg,border:`1px solid ${T.border}`,borderRadius:10,padding:'10px',display:'flex',flexDirection:'column',gap:7,flexShrink:0}},
+      React.createElement('div',{style:{display:'flex',gap:7}},
+        React.createElement('input',{value:newEmoji,onChange:e=>setNewEmoji(e.target.value),style:{...inp,width:48,textAlign:'center',fontSize:18,padding:'4px'}}),
+        React.createElement('input',{value:newHabit,onChange:e=>setNewHabit(e.target.value),onKeyDown:e=>e.key==='Enter'&&addHabit(),placeholder:'New habit...',style:{...inp,flex:1}}),
+        React.createElement('select',{value:newCat,onChange:e=>setNewCat(e.target.value),style:{...inp,width:'auto',padding:'5px 8px'}},
+          HABIT_CATS.map(c=>React.createElement('option',{key:c,value:c},c.charAt(0).toUpperCase()+c.slice(1)))
+        ),
+        React.createElement('button',{onClick:addHabit,style:{background:T.btnPrimary.bg,border:`1px solid ${T.btnPrimary.border}`,color:T.btnPrimary.color,fontFamily:'Nunito,sans-serif',fontSize:12,fontWeight:700,padding:'7px 14px',cursor:'pointer',borderRadius:20}},'+ Add')
+      ),
+      React.createElement('input',{value:newNote,onChange:e=>setNewNote(e.target.value),placeholder:'Reminder note (optional)...',style:{...inp,fontSize:11}})
+    ),
+    // View controls
+    React.createElement('div',{style:{display:'flex',gap:6,flexShrink:0,alignItems:'center',flexWrap:'wrap'}},
+      React.createElement('button',{onClick:()=>setView('week'),style:btnSm(view==='week')},'Week'),
+      React.createElement('button',{onClick:()=>setView('month'),style:btnSm(view==='month')},'Month Heatmap'),
+      view==='week'&&React.createElement(React.Fragment,null,
+        React.createElement('button',{onClick:()=>setWeekOffset(w=>w-1),style:{...btnSm(false),padding:'3px 8px'}},'←'),
+        React.createElement('span',{style:{fontSize:10,color:T.textDim}},weekOffset===0?'This Week':weekOffset===-1?'Last Week':Math.abs(weekOffset)+' weeks ago'),
+        React.createElement('button',{onClick:()=>setWeekOffset(w=>Math.min(0,w+1)),style:{...btnSm(false),padding:'3px 8px',opacity:weekOffset>=0?0.3:1},disabled:weekOffset>=0},'→')
+      ),
+      React.createElement('button',{onClick:()=>setShowArchived(a=>!a),style:{...btnSm(showArchived),marginLeft:'auto'}},showArchived?'📂 Active':'📦 Archived')
+    ),
+    // Grid
+    visibleHabits.length===0
+      ?React.createElement('div',{style:{textAlign:'center',padding:'30px 10px',color:T.textMuted,fontSize:12}},
+          React.createElement('div',{style:{fontSize:36,marginBottom:8}},'🌱'),showArchived?'No archived habits':'Add your first habit above!')
+      :view==='week'
+        ?React.createElement('div',{style:{flex:1,minHeight:0,overflowY:'auto',display:'flex',flexDirection:'column'}},
+            React.createElement('div',{style:{display:'flex',alignItems:'center',paddingBottom:7,borderBottom:`1px solid ${T.border}`,marginBottom:5,flexShrink:0}},
+              React.createElement('div',{style:{width:180,fontSize:9,color:T.textMuted,letterSpacing:1,textTransform:'uppercase',flexShrink:0}},'Habit'),
+              React.createElement('div',{style:{flex:1,display:'flex'}},
+                weekDays.map(d=>React.createElement('div',{key:d.date,style:{flex:1,textAlign:'center'}},
+                  React.createElement('div',{style:{fontSize:9,color:d.isToday?T.accent:T.textMuted,fontWeight:d.isToday?800:400}},d.label),
+                  React.createElement('div',{style:{fontSize:11,color:d.isToday?T.accent:T.textDim,fontWeight:d.isToday?800:400}},d.dayNum)
+                ))
+              ),
+              React.createElement('div',{style:{width:60,textAlign:'center',fontSize:9,color:T.textMuted}})
+            ),
+            visibleHabits.map(h=>React.createElement('div',{key:h.id,style:{display:'flex',alignItems:'center',padding:'6px 0',borderBottom:`1px solid ${T.border}22`}},
+              React.createElement('div',{style:{width:180,display:'flex',alignItems:'center',gap:6,flexShrink:0,minWidth:0}},
+                React.createElement('span',{style:{fontSize:14,flexShrink:0}},h.emoji||'⭐'),
+                React.createElement('div',{style:{flex:1,minWidth:0}},
+                  React.createElement('div',{style:{fontSize:11,color:T.text,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},h.name),
+                  React.createElement('div',{style:{display:'flex',gap:4,alignItems:'center'}},
+                    React.createElement('span',{style:{fontSize:8,color:T.textMuted}},h.category||'other'),
+                    h.note&&React.createElement('span',{style:{fontSize:8,color:T.accent},title:h.note},'💬')
+                  )
+                ),
+                React.createElement('div',{style:{display:'flex',gap:3}},
+                  React.createElement('span',{onClick:()=>archive(h.id),style:{cursor:'pointer',fontSize:10,color:T.textMuted},title:h.archived?'Unarchive':'Archive'},'📦'),
+                  React.createElement('span',{onClick:()=>del(h.id),style:{cursor:'pointer',fontSize:10,color:T.textMuted}},'✕')
+                )
+              ),
+              React.createElement('div',{style:{flex:1,display:'flex'}},
+                weekDays.map(d=>{
+                  const done=!!(h.logs&&h.logs[d.date]);
+                  return React.createElement('div',{key:d.date,onClick:()=>!d.isFuture&&toggleDay(h.id,d.date),style:{flex:1,display:'flex',alignItems:'center',justifyContent:'center'}},
+                    React.createElement('div',{style:{width:26,height:26,borderRadius:6,background:done?T.accent:'rgba(255,255,255,0.04)',border:`1.5px solid ${done?T.accent:d.isToday?T.accent+'44':'rgba(255,255,255,0.1)'}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,color:'#fff',cursor:d.isFuture?'default':'pointer',opacity:d.isFuture?0.2:1,transition:'all 0.15s',boxShadow:done?'0 0 8px '+T.accent+'55':undefined}},done?'✓':'')
+                  );
+                })
+              ),
+              React.createElement('div',{style:{width:60,textAlign:'center',fontFamily:'Fredoka One,cursive',fontSize:15,color:T.accent,flexShrink:0}},
+                h.streak>0?(h.streak+'🔥'):React.createElement('span',{style:{color:T.textMuted,fontSize:11}},'—')
+              )
+            ))
+          )
+        // Month heatmap
+        :React.createElement('div',{style:{flex:1,minHeight:0,overflowY:'auto'}},
+            React.createElement('div',{style:{fontSize:12,color:T.textDim,textAlign:'center',marginBottom:10}},
+              MONTH_NAMES[monthData.month]+' '+monthData.year+' — Habit Heatmap'
+            ),
+            visibleHabits.map(h=>React.createElement('div',{key:h.id,style:{marginBottom:14}},
+              React.createElement('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:5}},
+                React.createElement('span',null,h.emoji||'⭐'),
+                React.createElement('span',{style:{fontSize:11,color:T.text,fontWeight:700}},h.name),
+                React.createElement('span',{style:{fontSize:9,color:T.textMuted,marginLeft:'auto'}},
+                  Object.keys(h.logs||{}).filter(d=>{const dd=new Date(d);return dd.getMonth()===monthData.month&&dd.getFullYear()===monthData.year;}).length+'/'+monthData.days.length+' days')
+              ),
+              React.createElement('div',{style:{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:3}},
+                // Padding for first day
+                Array.from({length:monthData.firstDow}).map((_,i)=>React.createElement('div',{key:'p'+i})),
+                monthData.days.map(d=>{
+                  const done=!!(h.logs&&h.logs[d.date]);
+                  return React.createElement('div',{key:d.date,onClick:()=>!d.isFuture&&toggleDay(h.id,d.date),
+                    title:d.date+(done?' ✓':''),
+                    style:{aspectRatio:'1',borderRadius:3,background:done?T.accent:T.statBg,border:`1px solid ${d.isToday?T.accent:T.border}`,cursor:d.isFuture?'default':'pointer',opacity:d.isFuture?0.2:1,transition:'all 0.15s',display:'flex',alignItems:'center',justifyContent:'center',fontSize:7,color:done?'#fff':T.textMuted}},
+                    d.dayNum
+                  );
+                })
+              )
+            ))
+          )
+  );
+}
+
+// ── SVG DESK OBJECTS ──────────────────────────────────────────────
+function RealisticSticky({badge,T}){
+  return React.createElement('svg',{width:80,height:82,viewBox:'0 0 80 82',style:{overflow:'visible'}},
+    React.createElement('defs',null,React.createElement('linearGradient',{id:'stG',x1:'0%',y1:'0%',x2:'100%',y2:'100%'},React.createElement('stop',{offset:'0%',stopColor:'#ffe44a'}),React.createElement('stop',{offset:'100%',stopColor:'#ffd000'})),React.createElement('filter',{id:'stSh'},React.createElement('feDropShadow',{dx:'3',dy:'4',stdDeviation:'3',floodOpacity:'0.35'})),React.createElement('linearGradient',{id:'stFG',x1:'0%',y1:'0%',x2:'100%',y2:'100%'},React.createElement('stop',{offset:'0%',stopColor:'#e8bc00'}),React.createElement('stop',{offset:'100%',stopColor:'#c8a000'}))),
+    React.createElement('path',{d:'M4,6 L74,6 L74,76 Q60,76 56,80 L4,80 Z',fill:'url(#stG)',filter:'url(#stSh)'}),React.createElement('path',{d:'M56,80 L74,76 L60,62 Z',fill:'url(#stFG)'}),
+    React.createElement('line',{x1:'14',y1:'24',x2:'62',y2:'24',stroke:'rgba(0,0,0,0.12)',strokeWidth:'1.5'}),React.createElement('line',{x1:'14',y1:'34',x2:'62',y2:'34',stroke:'rgba(0,0,0,0.12)',strokeWidth:'1.5'}),React.createElement('line',{x1:'14',y1:'44',x2:'55',y2:'44',stroke:'rgba(0,0,0,0.12)',strokeWidth:'1.5'}),
+    React.createElement('text',{x:'14',y:'18',fontFamily:'Caveat,cursive',fontSize:'11',fill:'#7a5a00',fontWeight:'700'},'Tasks'),React.createElement('path',{d:'M6,8 L74,8 L74,14 L6,14 Z',fill:'rgba(255,255,255,0.18)'}),
+    badge>0&&React.createElement('g',null,React.createElement('circle',{cx:'70',cy:'4',r:'10',fill:'#fc6e20'}),React.createElement('text',{x:'70',y:'8',textAnchor:'middle',fontFamily:'Nunito,sans-serif',fontSize:'10',fill:'white',fontWeight:'800'},badge))
+  );
+}
+function RealisticNotebook({badge}){
+  return React.createElement('svg',{width:66,height:86,viewBox:'0 0 66 86',style:{overflow:'visible'}},
+    React.createElement('defs',null,React.createElement('linearGradient',{id:'nbG',x1:'0%',y1:'0%',x2:'100%',y2:'0%'},React.createElement('stop',{offset:'0%',stopColor:'#2a5adc'}),React.createElement('stop',{offset:'40%',stopColor:'#3a6af0'}),React.createElement('stop',{offset:'100%',stopColor:'#1a4ac0'})),React.createElement('filter',{id:'nbSh'},React.createElement('feDropShadow',{dx:'3',dy:'4',stdDeviation:'3',floodOpacity:'0.4'}))),
+    React.createElement('rect',{x:'8',y:'6',width:'60',height:'82',rx:'3',fill:'rgba(0,0,0,0.3)'}),React.createElement('rect',{x:'2',y:'2',width:'14',height:'82',rx:'2',fill:'#1a3a9a'}),React.createElement('rect',{x:'10',y:'2',width:'54',height:'82',rx:'3',fill:'url(#nbG)',filter:'url(#nbSh)'}),React.createElement('rect',{x:'10',y:'2',width:'54',height:'10',rx:'3',fill:'rgba(255,255,255,0.12)'}),
+    [0,1,2,3,4,5,6].map(i=>React.createElement('ellipse',{key:i,cx:'10',cy:14+i*10,rx:'5',ry:'3.5',fill:'none',stroke:'#c8d0e8',strokeWidth:'1.5'})),
+    React.createElement('rect',{x:'60',y:'4',width:'3',height:'78',fill:'rgba(255,255,255,0.15)',rx:'1'}),
+    [0,1,2,3].map(i=>React.createElement('line',{key:i,x1:'18',y1:28+i*12,x2:'58',y2:28+i*12,stroke:'rgba(255,255,255,0.18)',strokeWidth:'1.2'})),
+    React.createElement('text',{x:'34',y:'20',textAnchor:'middle',fontFamily:'Caveat,cursive',fontSize:'12',fill:'rgba(255,255,255,0.7)',fontWeight:'600'},'Notes'),
+    badge>0&&React.createElement('g',null,React.createElement('circle',{cx:'62',cy:'4',r:'10',fill:'#fc6e20'}),React.createElement('text',{x:'62',y:'8',textAnchor:'middle',fontFamily:'Nunito,sans-serif',fontSize:'10',fill:'white',fontWeight:'800'},badge))
+  );
+}
+function RealisticJournal({badge}){
+  return React.createElement('svg',{width:72,height:90,viewBox:'0 0 72 90',style:{overflow:'visible'}},
+    React.createElement('defs',null,React.createElement('linearGradient',{id:'jnG',x1:'0%',y1:'0%',x2:'100%',y2:'0%'},React.createElement('stop',{offset:'0%',stopColor:'#1a6e3a'}),React.createElement('stop',{offset:'40%',stopColor:'#228848'}),React.createElement('stop',{offset:'100%',stopColor:'#155e30'})),React.createElement('filter',{id:'jnSh'},React.createElement('feDropShadow',{dx:'3',dy:'4',stdDeviation:'3',floodOpacity:'0.45'}))),
+    React.createElement('rect',{x:'9',y:'6',width:'64',height:'86',rx:'3',fill:'rgba(0,0,0,0.3)'}),React.createElement('rect',{x:'2',y:'2',width:'12',height:'86',rx:'2',fill:'#0e4a22'}),React.createElement('rect',{x:'8',y:'2',width:'62',height:'86',rx:'3',fill:'url(#jnG)',filter:'url(#jnSh)'}),React.createElement('rect',{x:'8',y:'2',width:'62',height:'10',rx:'3',fill:'rgba(255,255,255,0.1)'}),
+    React.createElement('rect',{x:'56',y:'2',width:'3',height:'86',fill:'rgba(0,0,0,0.25)',rx:'1'}),React.createElement('rect',{x:'66',y:'4',width:'3',height:'82',fill:'rgba(255,255,255,0.12)',rx:'1'}),
+    [0,1,2,3].map(i=>React.createElement('line',{key:i,x1:'16',y1:28+i*12,x2:'58',y2:28+i*12,stroke:'rgba(255,255,255,0.15)',strokeWidth:'1'})),
+    React.createElement('text',{x:'37',y:'19',textAnchor:'middle',fontFamily:'Caveat,cursive',fontSize:'11',fill:'rgba(255,255,255,0.8)',fontWeight:'700'},'Habits'),
+    React.createElement('text',{x:'20',y:'38',fontFamily:'Arial',fontSize:'8',fill:'rgba(255,255,255,0.4)'},'✓ ✓ ○'),React.createElement('text',{x:'20',y:'50',fontFamily:'Arial',fontSize:'8',fill:'rgba(255,255,255,0.4)'},'✓ ○ ✓'),React.createElement('text',{x:'20',y:'62',fontFamily:'Arial',fontSize:'8',fill:'rgba(255,255,255,0.4)'},'○ ✓ ✓'),
+    React.createElement('rect',{x:'44',y:'2',width:'5',height:'18',rx:'2',fill:'#fc6e20',opacity:'0.9'}),React.createElement('polygon',{points:'44,20 49,20 46.5,25',fill:'#fc6e20',opacity:'0.9'}),
+    badge>0&&React.createElement('g',null,React.createElement('circle',{cx:'64',cy:'4',r:'10',fill:'#fc6e20'}),React.createElement('text',{x:'64',y:'8',textAnchor:'middle',fontFamily:'Nunito,sans-serif',fontSize:'10',fill:'white',fontWeight:'800'},badge))
+  );
+}
+function RealisticClock({timeStr,mode,running,accent}){
+  return React.createElement('svg',{width:80,height:96,viewBox:'0 0 80 96',style:{overflow:'visible'}},
+    React.createElement('defs',null,React.createElement('radialGradient',{id:'ckFG',cx:'40%',cy:'35%'},React.createElement('stop',{offset:'0%',stopColor:'#2e2e2e'}),React.createElement('stop',{offset:'60%',stopColor:'#1a1a1a'}),React.createElement('stop',{offset:'100%',stopColor:'#0a0a0a'})),React.createElement('radialGradient',{id:'ckRG',cx:'35%',cy:'30%'},React.createElement('stop',{offset:'0%',stopColor:'#5a5a5a'}),React.createElement('stop',{offset:'50%',stopColor:'#3a3a3a'}),React.createElement('stop',{offset:'100%',stopColor:'#1a1a1a'}))),
+    React.createElement('rect',{x:'28',y:'82',width:'24',height:'6',rx:'3',fill:'#1a1a1a'}),React.createElement('rect',{x:'22',y:'86',width:'36',height:'6',rx:'3',fill:'#141414'}),React.createElement('rect',{x:'36',y:'74',width:'8',height:'12',fill:'#1a1a1a'}),
+    React.createElement('circle',{cx:'40',cy:'40',r:'38',fill:'url(#ckRG)',style:{filter:'drop-shadow(2px 4px 8px rgba(0,0,0,0.6))'}}),React.createElement('circle',{cx:'40',cy:'40',r:'36',fill:'none',stroke:'#444',strokeWidth:'1'}),React.createElement('circle',{cx:'40',cy:'40',r:'33',fill:'url(#ckFG)'}),
+    running&&React.createElement('circle',{cx:'40',cy:'40',r:'33',fill:'rgba(252,110,32,0.1)'}),
+    [0,1,2,3,4,5,6,7,8,9,10,11].map(i=>{const a=(i*30-90)*Math.PI/180;return React.createElement('line',{key:i,x1:40+28*Math.cos(a),y1:40+28*Math.sin(a),x2:40+(i%3===0?23:26)*Math.cos(a),y2:40+(i%3===0?23:26)*Math.sin(a),stroke:i%3===0?'#666':'#444',strokeWidth:i%3===0?2:1});}),
+    React.createElement('text',{x:'40',y:'38',textAnchor:'middle',fontFamily:'Fredoka One,cursive',fontSize:'14',fill:running?accent:'#ffe7d0',style:{filter:running?`drop-shadow(0 0 6px ${accent}cc)`:undefined}},timeStr),
+    React.createElement('text',{x:'40',y:'50',textAnchor:'middle',fontFamily:'Nunito,sans-serif',fontSize:'6',fill:'#666',letterSpacing:'1'},mode.toUpperCase()),
+    React.createElement('circle',{cx:'40',cy:'60',r:'3',fill:running?'#28c840':'#333',style:{filter:running?'drop-shadow(0 0 5px #28c840)':undefined}}),
+    React.createElement('circle',{cx:'40',cy:'40',r:'2',fill:running?accent:'#555'}),
+    React.createElement('path',{d:'M18,20 Q40,10 62,20',stroke:'rgba(255,255,255,0.12)',strokeWidth:'2',fill:'none'})
+  );
+}
+function RealisticPhone({icons,badge}){
+  const all=icons&&icons.length?icons:['📁','⚡','🔗','🎵','⚙️','🌐'];
+  return React.createElement('svg',{width:72,height:120,viewBox:'0 0 72 120',style:{overflow:'visible'}},
+    React.createElement('defs',null,React.createElement('linearGradient',{id:'phG',x1:'0%',y1:'0%',x2:'100%',y2:'100%'},React.createElement('stop',{offset:'0%',stopColor:'#2a2a2a'}),React.createElement('stop',{offset:'100%',stopColor:'#1a1a1a'})),React.createElement('linearGradient',{id:'phSG',x1:'0%',y1:'0%',x2:'100%',y2:'100%'},React.createElement('stop',{offset:'0%',stopColor:'#0e0e20'}),React.createElement('stop',{offset:'100%',stopColor:'#060610'})),React.createElement('filter',{id:'phSh'},React.createElement('feDropShadow',{dx:'2',dy:'4',stdDeviation:'4',floodOpacity:'0.5'}))),
+    React.createElement('rect',{x:'2',y:'2',width:'68',height:'116',rx:'12',fill:'url(#phG)',filter:'url(#phSh)'}),React.createElement('rect',{x:'0',y:'28',width:'3',height:'16',rx:'1.5',fill:'#444'}),React.createElement('rect',{x:'0',y:'48',width:'3',height:'16',rx:'1.5',fill:'#444'}),React.createElement('rect',{x:'69',y:'36',width:'3',height:'22',rx:'1.5',fill:'#444'}),
+    React.createElement('rect',{x:'6',y:'10',width:'60',height:'100',rx:'8',fill:'#111'}),React.createElement('rect',{x:'8',y:'12',width:'56',height:'96',rx:'7',fill:'url(#phSG)'}),React.createElement('rect',{x:'26',y:'14',width:'20',height:'7',rx:'3.5',fill:'#0a0a0a'}),React.createElement('rect',{x:'8',y:'12',width:'56',height:'12',rx:'4',fill:'rgba(255,255,255,0.05)'}),
+    all.slice(0,6).map((ic,i)=>{const c=i%3,r=Math.floor(i/3);return React.createElement('g',{key:i},React.createElement('rect',{x:13+c*18,y:28+r*22,width:'14',height:'14',rx:'3',fill:'rgba(252,110,32,0.18)',stroke:'rgba(252,110,32,0.25)',strokeWidth:'0.5'}),React.createElement('text',{x:20+c*18,y:39+r*22,textAnchor:'middle',fontSize:'8'},ic));}),
+    React.createElement('rect',{x:'24',y:'102',width:'24',height:'3',rx:'1.5',fill:'rgba(255,255,255,0.25)'}),React.createElement('circle',{cx:'36',cy:'106',r:'2',fill:'#fc6e20',opacity:'0.6',style:{filter:'drop-shadow(0 0 3px #fc6e20)'}}),
+    badge>0&&React.createElement('g',null,React.createElement('circle',{cx:'64',cy:'6',r:'10',fill:'#fc6e20',style:{filter:'drop-shadow(0 0 4px rgba(252,110,32,0.6))'}}),React.createElement('text',{x:'64',y:'10',textAnchor:'middle',fontFamily:'Nunito,sans-serif',fontSize:'10',fill:'white',fontWeight:'800'},badge))
+  );
+}
+
+// ── ERROR BOUNDARY ────────────────────────────────────────────────
+class ErrorBoundary extends React.Component{
+  constructor(p){super(p);this.state={error:null};}
+  static getDerivedStateFromError(e){return{error:e.message||String(e)};}
+  componentDidCatch(e,i){console.error('Panel error:',e,i);}
+  render(){
+    if(this.state.error)return React.createElement('div',{style:{padding:20,color:'#ff8080',fontFamily:'Nunito,sans-serif',fontSize:13}},
+      React.createElement('div',{style:{fontWeight:700,marginBottom:8}},'⚠️ Panel Error'),
+      React.createElement('div',{style:{fontFamily:'monospace',fontSize:11,background:'rgba(255,0,0,0.08)',padding:12,borderRadius:8,whiteSpace:'pre-wrap'}},this.state.error),
+      React.createElement('button',{onClick:()=>this.setState({error:null}),style:{marginTop:12,padding:'6px 16px',borderRadius:20,cursor:'pointer',border:'1px solid #fc6e20',background:'transparent',color:'#fc6e20',fontFamily:'Nunito,sans-serif',fontWeight:700}},'Retry')
+    );
+    return this.props.children;
+  }
+}
+
+// ── APP ───────────────────────────────────────────────────────────
+function App(){
+  const [appData,setAppData]=useState({tasks:[],notes:[],launchItems:[],habits:[]});
+  const [panel,setPanel]=useState(null);
+  const [clock,setClock]=useState('00:00');
+  const [date,setDate]=useState('');
+  const [uptime,setUptime]=useState('00:00:00');
+  const [showSearch,setShowSearch]=useState(false);
+  const [showSettings,setShowSettings]=useState(false);
+  const [settings,setSettings]=useState({theme:'dark',fontSize:12,sound:true});
+  const [pomoState,dispatch]=useReducer(pomoReducer,initPomo);
+  const {toasts,show:toast}=useToast();
+  const {tick:tickSound,bell:bellSound}=useAudio();
+  const uptRef=useRef(0),saveRef=useRef(null),prevRunning=useRef(false);
+
+  const T=THEMES[settings.theme]||THEMES.dark;
+  const fontSize=settings.fontSize||12;
+
+  // Load
+  useEffect(()=>{
+    const load=async()=>{
+      try{
+        const d=await window.api.loadData();
+        if(d){
+          setAppData({tasks:[],notes:[],launchItems:[],habits:[],...d,
+            habits:Array.isArray(d.habits)?d.habits:[],
+            tasks:Array.isArray(d.tasks)?d.tasks:[],
+            notes:Array.isArray(d.notes)?d.notes:[],
+            launchItems:Array.isArray(d.launchItems)?d.launchItems:[]
+          });
+          if(d.settings)setSettings({...{theme:'dark',fontSize:12,sound:true},...d.settings});
+        }
+      }catch(e){console.error(e);}
+    };
+    load();
+    const tick=()=>{
+      const n=new Date();
+      setClock(String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'));
+      setDate(n.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}));
+      uptRef.current++;const u=uptRef.current;
+      setUptime(String(Math.floor(u/3600)).padStart(2,'0')+':'+String(Math.floor((u%3600)/60)).padStart(2,'0')+':'+String(u%60).padStart(2,'0'));
+    };
+    tick();const iv=setInterval(tick,1000);return()=>clearInterval(iv);
+  },[]);
+
+  // Apply theme to body
+  useEffect(()=>{document.body.className=settings.theme==='light'?'light':'';},[settings.theme]);
+
+  // Pomodoro tick + sound
+  useEffect(()=>{
+    if(!pomoState.running)return;
+    const iv=setInterval(()=>{
+      if(pomoState.secsLeft<=1){
+        dispatch({type:'SESSION_END'});
+        if(settings.sound)bellSound();
+        if(Notification&&Notification.permission==='granted')new Notification('HackerProd',{body:pomoState.mode==='focus'?'Focus done! Take a break 🎉':'Break over! Back to work ⚡'});
+        toast(pomoState.mode==='focus'?'🎉 Session complete!':'⚡ Break over!','success');
+      }else{
+        dispatch({type:'TICK'});
+        if(settings.sound&&pomoState.secsLeft%60===0)tickSound();
+      }
+    },1000);
+    return()=>clearInterval(iv);
+  },[pomoState.running,pomoState.secsLeft,settings.sound]);
+
+  // Request notifications
+  useEffect(()=>{if(Notification&&Notification.permission==='default')Notification.requestPermission();},[]);
+
+  // Save
+  const save=useCallback((data)=>{
+    clearTimeout(saveRef.current);
+    saveRef.current=setTimeout(()=>window.api.saveData({...data,settings}).catch(()=>{}),500);
+  },[settings]);
+
+  // Save settings when changed
+  useEffect(()=>{
+    clearTimeout(saveRef.current);
+    saveRef.current=setTimeout(()=>window.api.saveData({...appData,settings}).catch(()=>{}),500);
+  },[settings]);
+
+  // Keyboard shortcuts
+  useEffect(()=>{
+    const h=e=>{
+      if(e.key==='Escape'){setShowSearch(false);setShowSettings(false);if(!showSearch&&!showSettings)setPanel(null);return;}
+      if(e.ctrlKey||e.metaKey){
+        if(e.key==='f'){e.preventDefault();setShowSearch(s=>!s);}
+        if(e.key==='w'){e.preventDefault();setPanel(null);}
+        if(e.key===','){e.preventDefault();setShowSettings(s=>!s);}
+        if(e.key==='1'){e.preventDefault();setPanel(p=>p==='tasks'?null:'tasks');}
+        if(e.key==='2'){e.preventDefault();setPanel(p=>p==='notes'?null:'notes');}
+        if(e.key==='3'){e.preventDefault();setPanel(p=>p==='pomodoro'?null:'pomodoro');}
+        if(e.key==='4'){e.preventDefault();setPanel(p=>p==='launcher'?null:'launcher');}
+        if(e.key==='5'){e.preventDefault();setPanel(p=>p==='habits'?null:'habits');}
+      }
+    };
+    window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h);
+  },[showSearch,showSettings]);
+
+  // Export
+  const exportData=useCallback(()=>{
+    const json=JSON.stringify({...appData,settings,exportedAt:new Date().toISOString()},null,2);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    a.download='hackerprod-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();
+    toast('📤 Data exported!','success');
+  },[appData,settings]);
+
+  const importData=useCallback((data)=>{
+    const u={tasks:[],notes:[],launchItems:[],habits:[],...data,
+      tasks:Array.isArray(data.tasks)?data.tasks:[],
+      notes:Array.isArray(data.notes)?data.notes:[],
+      launchItems:Array.isArray(data.launchItems)?data.launchItems:[],
+      habits:Array.isArray(data.habits)?data.habits:[]
+    };
+    setAppData(u);if(data.settings)setSettings({...settings,...data.settings});
+    save(u);toast('📥 Data imported!','success');
+  },[save,settings]);
+
+  const saveSettings=useCallback((s)=>{
+    setSettings(s);setShowSettings(false);toast('✅ Settings saved','success');
+  },[]);
+
+  const pending=(appData.tasks||[]).filter(t=>!t.done).length;
+  const noteCount=(appData.notes||[]).length;
+  const launchCount=(appData.launchItems||[]).length;
+  const habitCount=(appData.habits||[]).filter(h=>!h.archived).length;
+  const launchIcons=(appData.launchItems||[]).slice(0,6).map(i=>i.icon||'📁');
+  const pomoTimeStr=String(Math.floor(pomoState.secsLeft/60)).padStart(2,'0')+':'+String(pomoState.secsLeft%60).padStart(2,'0');
+  const toggle=useCallback(p=>setPanel(prev=>prev===p?null:p),[]);
+
+  const panels={
+    tasks:{title:'Task Queue',sub:'Ctrl+1',icon:'📋',el:React.createElement(ErrorBoundary,null,React.createElement(TasksPanel,{appData,setAppData,onSave:save,toast,T,fontSize}))},
+    notes:{title:'Notebook',sub:'Ctrl+2',icon:'📓',el:React.createElement(ErrorBoundary,null,React.createElement(NotesPanel,{appData,setAppData,onSave:save,toast,T,fontSize}))},
+    pomodoro:{title:'Pomodoro',sub:'Ctrl+3',icon:'⏰',el:React.createElement(ErrorBoundary,null,React.createElement(PomodoroPanel,{pomoState,dispatch,toast,T,fontSize,audio:{tickSound,bellSound},soundEnabled:settings.sound}))},
+    launcher:{title:'Launcher',sub:'Ctrl+4',icon:'🚀',el:React.createElement(ErrorBoundary,null,React.createElement(LauncherPanel,{appData,setAppData,onSave:save,toast,T,fontSize}))},
+    habits:{title:'Habit Tracker',sub:'Ctrl+5',icon:'🌱',el:React.createElement(ErrorBoundary,null,React.createElement(HabitTrackerPanel,{appData:{...appData,habits:Array.isArray(appData.habits)?appData.habits:[]},setAppData,onSave:save,toast,T,fontSize}))},
+  };
+
+  return React.createElement('div',{style:{height:'100vh',display:'flex',flexDirection:'column',background:T.bg,overflow:'hidden'}},
+    // Titlebar
+    React.createElement('div',{style:{height:32,display:'flex',alignItems:'center',padding:'0 14px',WebkitAppRegion:'drag',flexShrink:0,background:T.wallBg+'ee',borderBottom:`1px solid ${T.accent}22`,zIndex:200}},
+      React.createElement('span',{style:{fontFamily:'Fredoka One,cursive',fontSize:15,color:T.accent,letterSpacing:1,marginRight:'auto'}},'🖥 HackerProd'),
+      pending>0&&React.createElement('span',{style:{fontSize:10,background:'rgba(255,85,85,0.2)',color:'#ff8080',border:'1px solid rgba(255,85,85,0.4)',borderRadius:10,padding:'2px 8px',marginRight:8}},pending+' tasks pending'),
+      React.createElement('span',{style:{fontFamily:'Caveat,cursive',fontSize:12,color:T.textMuted,marginRight:10}},uptime,React.createElement('span',{style:{animation:'blink 1.2s step-end infinite'}},'_')),
+      React.createElement('div',{style:{display:'flex',gap:6,WebkitAppRegion:'no-drag'}},
+        [['🔍',()=>setShowSearch(true),'Search (Ctrl+F)'],['⚙️',()=>setShowSettings(true),'Settings (Ctrl+,)']].map(([ic,fn,tip])=>
+          React.createElement('button',{key:ic,onClick:fn,title:tip,style:{background:'rgba(255,255,255,0.05)',border:`1px solid ${T.border}`,color:T.textDim,fontFamily:'Nunito,sans-serif',fontSize:10,fontWeight:700,padding:'3px 8px',cursor:'pointer',borderRadius:10}},ic)
+        ),
+        [['#febc2e',()=>window.api.minimize()],['#28c840',()=>window.api.maximize()],['#ff5f57',()=>window.api.close()]].map(([c,fn],i)=>
+          React.createElement('button',{key:i,onClick:fn,style:{width:13,height:13,borderRadius:'50%',border:'none',cursor:'pointer',background:c}})
+        )
+      )
+    ),
+    // Monitor
+    React.createElement('div',{style:{flex:1,display:'flex',alignItems:'center',justifyContent:'center',background:T.wallBg,position:'relative',minHeight:0,padding:'10px 12px 6px',overflow:'hidden'}},
+      React.createElement('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',position:'relative',zIndex:2,width:'100%',boxShadow:'0 20px 50px rgba(0,0,0,0.85)'}},
+        React.createElement('div',{style:{background:'linear-gradient(180deg,#1e1e1e,#111)',borderRadius:'10px 10px 3px 3px',border:'3px solid #0a0a0a',padding:8,boxShadow:'0 0 0 1px rgba(255,255,255,0.04)',width:'calc(100vw - 24px)'}},
+          React.createElement('div',{style:{width:'100%',height:'calc(100vh - 32px - 220px - 18px - 28px)',minWidth:400,minHeight:200,background:T.monBg,borderRadius:4,overflow:'hidden',position:'relative',display:'flex',flexDirection:'column'}},
+            React.createElement('div',{style:{position:'absolute',inset:0,backgroundImage:'repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.07) 3px,rgba(0,0,0,0.07) 4px)',pointerEvents:'none',zIndex:100}}),
+            !panel&&React.createElement('div',{style:{position:'absolute',inset:0,background:`radial-gradient(ellipse 80% 70% at 50% 50%,${T.monBg} 0%,#050508 100%)`,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:10,zIndex:1}},
+              React.createElement('div',{style:{position:'absolute',inset:0,background:`radial-gradient(ellipse 60% 50% at 50% 40%,${T.accent}08 0%,transparent 70%)`}}),
+              React.createElement('div',{style:{fontFamily:'Fredoka One,cursive',fontSize:'clamp(40px,6vw,72px)',color:'rgba(255,231,208,0.9)',letterSpacing:4,textShadow:`0 0 40px ${T.accent}33`,lineHeight:1,position:'relative'}},clock),
+              React.createElement('div',{style:{fontSize:12,color:T.textMuted,letterSpacing:3,textTransform:'uppercase',position:'relative'}},date),
+              React.createElement('div',{style:{fontSize:10,color:T.textMuted+'88',letterSpacing:2,marginTop:6,position:'relative'}},'Ctrl+1-5 · Ctrl+F search · Ctrl+, settings')
+            ),
+            panel&&panels[panel]&&React.createElement('div',{style:{position:'absolute',inset:0,display:'flex',flexDirection:'column',zIndex:2,animation:'panelIn 0.2s ease'}},
+              React.createElement('div',{style:{padding:'9px 14px 7px',borderBottom:`1px solid ${T.border}`,display:'flex',alignItems:'center',gap:10,flexShrink:0,background:T.panelBg}},
+                React.createElement('span',{style:{fontSize:14}},panels[panel].icon),
+                React.createElement('span',{style:{fontFamily:'Fredoka One,cursive',fontSize:15,color:T.accent,flex:1}},panels[panel].title),
+                React.createElement('span',{style:{fontSize:9,color:T.textMuted,fontStyle:'italic'}},panels[panel].sub),
+                React.createElement('button',{onClick:()=>setPanel(null),style:{background:'transparent',border:`1px solid ${T.border}`,color:T.textDim,fontSize:10,fontFamily:'Nunito,sans-serif',padding:'3px 10px',borderRadius:12,cursor:'pointer'}},'\u2715 close')
+              ),
+              React.createElement('div',{style:{flex:1,overflowY:'auto',padding:'12px 14px',color:T.text,minHeight:0,display:'flex',flexDirection:'column',fontSize}},panels[panel].el)
+            )
+          )
+        ),
+        React.createElement('div',{style:{width:60,height:14,background:'#181818',margin:'0 auto'}}),
+        React.createElement('div',{style:{width:200,height:8,background:'#141414',borderRadius:'0 0 6px 6px',boxShadow:'0 3px 10px rgba(0,0,0,0.5)',margin:'0 auto'}})
+      )
+    ),
+    // Desk edge
+    React.createElement('div',{style:{height:18,flexShrink:0,background:T.deskEdge,borderTop:`3px solid ${T.deskEdgeBorder}`,boxShadow:'0 4px 16px rgba(0,0,0,0.6)',zIndex:10}}),
+    // Desk
+    React.createElement('div',{style:{height:220,flexShrink:0,background:T.deskBg,position:'relative',overflow:'hidden'}},
+      React.createElement('div',{style:{position:'absolute',top:0,left:0,right:0,height:'35%',background:'linear-gradient(180deg,rgba(255,255,255,0.07),transparent)',pointerEvents:'none'}}),
+      React.createElement('div',{style:{position:'absolute',bottom:0,left:0,right:0,height:'100%',display:'flex',alignItems:'flex-end',justifyContent:'center',gap:16,padding:'0 120px',zIndex:10}},
+        // Tasks
+        React.createElement('div',{onClick:()=>toggle('tasks'),style:{cursor:'pointer',marginBottom:28,flexShrink:0,transition:'transform 0.2s,filter 0.2s',transform:panel==='tasks'?'translateY(-12px) scale(1.1)':'translateY(0) scale(1)',filter:panel==='tasks'?`drop-shadow(0 0 18px ${T.accent}ee)`:'drop-shadow(0 6px 10px rgba(0,0,0,0.55))'}},
+          React.createElement(RealisticSticky,{badge:pending,T})
+        ),
+        // Notes
+        React.createElement('div',{onClick:()=>toggle('notes'),style:{cursor:'pointer',marginBottom:24,flexShrink:0,transition:'transform 0.2s,filter 0.2s',transform:panel==='notes'?'translateY(-12px) scale(1.1)':'translateY(0) scale(1)',filter:panel==='notes'?`drop-shadow(0 0 18px ${T.accent}ee)`:'drop-shadow(0 6px 10px rgba(0,0,0,0.55))'}},
+          React.createElement(RealisticNotebook,{badge:noteCount})
+        ),
+        // Habits
+        React.createElement('div',{onClick:()=>toggle('habits'),style:{cursor:'pointer',marginBottom:22,flexShrink:0,transition:'transform 0.2s,filter 0.2s',transform:panel==='habits'?'translateY(-12px) scale(1.1)':'translateY(0) scale(1)',filter:panel==='habits'?`drop-shadow(0 0 18px ${T.accent}ee)`:'drop-shadow(0 6px 10px rgba(0,0,0,0.55))'}},
+          React.createElement(RealisticJournal,{badge:habitCount})
+        ),
+        // Keyboard
+        React.createElement('div',{style:{flexShrink:0,marginBottom:18}},
+          React.createElement('svg',{width:430,height:120,viewBox:'0 0 430 120'},
+            React.createElement('defs',null,React.createElement('linearGradient',{id:'kbBG',x1:'0%',y1:'0%',x2:'0%',y2:'100%'},React.createElement('stop',{offset:'0%',stopColor:'#2e2e2e'}),React.createElement('stop',{offset:'100%',stopColor:'#1a1a1a'})),React.createElement('linearGradient',{id:'kbKG',x1:'0%',y1:'0%',x2:'0%',y2:'100%'},React.createElement('stop',{offset:'0%',stopColor:'#3e3e3e'}),React.createElement('stop',{offset:'100%',stopColor:'#252525'})),React.createElement('linearGradient',{id:'kbWG',x1:'0%',y1:'0%',x2:'0%',y2:'100%'},React.createElement('stop',{offset:'0%',stopColor:'#484848'}),React.createElement('stop',{offset:'100%',stopColor:'#303030'}))),
+            React.createElement('rect',{x:3,y:7,width:424,height:111,rx:7,fill:'rgba(0,0,0,0.5)'}),
+            React.createElement('rect',{x:0,y:4,width:430,height:112,rx:7,fill:'url(#kbBG)'}),
+            React.createElement('rect',{x:1,y:5,width:428,height:110,rx:6,fill:'none',stroke:'rgba(255,255,255,0.07)',strokeWidth:1}),
+            React.createElement('rect',{x:0,y:4,width:430,height:5,rx:3,fill:'rgba(255,255,255,0.08)'}),
+            React.createElement('rect',{x:8,y:8,width:24,height:14,rx:2,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:20,y:19,textAnchor:'middle',fill:'rgba(255,255,255,0.65)',fontSize:5.5,fontFamily:'Arial,sans-serif',fontWeight:'bold'},'ESC'),
+            ...['F1','F2','F3','F4'].map((k,i)=>[React.createElement('rect',{key:'fa'+i,x:40+i*28,y:8,width:24,height:14,rx:2,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{key:'fb'+i,x:52+i*28,y:19,textAnchor:'middle',fill:'rgba(255,255,255,0.5)',fontSize:5.5,fontFamily:'Arial,sans-serif'},k)]).flat(),
+            ...['F5','F6','F7','F8'].map((k,i)=>[React.createElement('rect',{key:'fc'+i,x:156+i*28,y:8,width:24,height:14,rx:2,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{key:'fd'+i,x:168+i*28,y:19,textAnchor:'middle',fill:'rgba(255,255,255,0.5)',fontSize:5.5,fontFamily:'Arial,sans-serif'},k)]).flat(),
+            ...['F9','F10','F11','F12'].map((k,i)=>[React.createElement('rect',{key:'fe'+i,x:272+i*28,y:8,width:24,height:14,rx:2,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{key:'ff'+i,x:284+i*28,y:19,textAnchor:'middle',fill:'rgba(255,255,255,0.5)',fontSize:5.5,fontFamily:'Arial,sans-serif'},k)]).flat(),
+            React.createElement('circle',{cx:395,cy:14,r:2.5,fill:T.accent,opacity:0.9,style:{filter:`drop-shadow(0 0 3px ${T.accent})`}}),React.createElement('circle',{cx:405,cy:14,r:2.5,fill:'#282828'}),React.createElement('circle',{cx:415,cy:14,r:2.5,fill:'#282828'}),
+            React.createElement('text',{x:215,y:17,textAnchor:'middle',fill:'rgba(255,255,255,0.15)',fontSize:5.5,fontFamily:'Arial,sans-serif',fontWeight:'bold',letterSpacing:2},'AOC'),
+            ...['\`','1','2','3','4','5','6','7','8','9','0','-','='].map((k,i)=>[React.createElement('rect',{key:'na'+i,x:8+i*30,y:26,width:26,height:19,rx:3,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{key:'nb'+i,x:21+i*30,y:39,textAnchor:'middle',fill:'rgba(255,255,255,0.75)',fontSize:7.5,fontFamily:'Arial,sans-serif'},k)]).flat(),
+            React.createElement('rect',{x:398,y:26,width:24,height:19,rx:3,fill:'url(#kbWG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:410,y:39,textAnchor:'middle',fill:'rgba(255,255,255,0.55)',fontSize:6,fontFamily:'Arial,sans-serif'},'⌫'),
+            React.createElement('rect',{x:8,y:49,width:36,height:19,rx:3,fill:'url(#kbWG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:26,y:62,textAnchor:'middle',fill:'rgba(255,255,255,0.55)',fontSize:6,fontFamily:'Arial,sans-serif'},'Tab'),
+            ...['Q','W','E','R','T','Y','U','I','O','P'].map((k,i)=>[React.createElement('rect',{key:'qa'+i,x:48+i*30,y:49,width:26,height:19,rx:3,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{key:'qb'+i,x:61+i*30,y:62,textAnchor:'middle',fill:'rgba(255,255,255,0.8)',fontSize:8,fontFamily:'Arial,sans-serif',fontWeight:'bold'},k)]).flat(),
+            React.createElement('rect',{x:348,y:49,width:26,height:19,rx:3,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:361,y:62,textAnchor:'middle',fill:'rgba(255,255,255,0.7)',fontSize:8,fontFamily:'Arial,sans-serif'},']'),
+            React.createElement('rect',{x:378,y:49,width:44,height:19,rx:3,fill:'url(#kbWG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:400,y:62,textAnchor:'middle',fill:'rgba(255,255,255,0.55)',fontSize:6,fontFamily:'Arial,sans-serif'},'Enter'),
+            React.createElement('rect',{x:8,y:72,width:44,height:19,rx:3,fill:'url(#kbWG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:30,y:85,textAnchor:'middle',fill:'rgba(255,255,255,0.5)',fontSize:5.5,fontFamily:'Arial,sans-serif'},'Caps'),
+            ...['A','S','D','F','G','H','J','K','L'].map((k,i)=>[React.createElement('rect',{key:'aa'+i,x:56+i*30,y:72,width:26,height:19,rx:3,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{key:'ab'+i,x:69+i*30,y:85,textAnchor:'middle',fill:'rgba(255,255,255,0.8)',fontSize:8,fontFamily:'Arial,sans-serif',fontWeight:'bold'},k)]).flat(),
+            React.createElement('rect',{x:326,y:72,width:26,height:19,rx:3,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:339,y:85,textAnchor:'middle',fill:'rgba(255,255,255,0.7)',fontSize:8,fontFamily:'Arial,sans-serif'},';'),
+            React.createElement('rect',{x:356,y:72,width:66,height:19,rx:3,fill:'url(#kbWG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:389,y:85,textAnchor:'middle',fill:'rgba(255,255,255,0.55)',fontSize:6,fontFamily:'Arial,sans-serif'},'Enter ↵'),
+            React.createElement('rect',{x:8,y:95,width:54,height:19,rx:3,fill:'url(#kbWG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:35,y:108,textAnchor:'middle',fill:'rgba(255,255,255,0.55)',fontSize:6,fontFamily:'Arial,sans-serif'},'⇧ Shift'),
+            ...['Z','X','C','V','B','N','M'].map((k,i)=>[React.createElement('rect',{key:'za'+i,x:66+i*30,y:95,width:26,height:19,rx:3,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{key:'zb'+i,x:79+i*30,y:108,textAnchor:'middle',fill:'rgba(255,255,255,0.8)',fontSize:8,fontFamily:'Arial,sans-serif',fontWeight:'bold'},k)]).flat(),
+            React.createElement('rect',{x:276,y:95,width:26,height:19,rx:3,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:289,y:108,textAnchor:'middle',fill:'rgba(255,255,255,0.7)',fontSize:8,fontFamily:'Arial,sans-serif'},','),
+            React.createElement('rect',{x:306,y:95,width:26,height:19,rx:3,fill:'url(#kbKG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:319,y:108,textAnchor:'middle',fill:'rgba(255,255,255,0.7)',fontSize:8,fontFamily:'Arial,sans-serif'},'.'),
+            React.createElement('rect',{x:336,y:95,width:86,height:19,rx:3,fill:'url(#kbWG)',stroke:'#111',strokeWidth:0.5}),React.createElement('text',{x:379,y:108,textAnchor:'middle',fill:'rgba(255,255,255,0.55)',fontSize:6,fontFamily:'Arial,sans-serif'},'Shift ⇧ ↑')
+          )
+        ),
+        // Mouse
+        React.createElement('div',{style:{flexShrink:0,marginBottom:16}},
+          React.createElement('svg',{width:54,height:76,viewBox:'0 0 54 76'},
+            React.createElement('defs',null,React.createElement('radialGradient',{id:'msBG',cx:'38%',cy:'22%'},React.createElement('stop',{offset:'0%',stopColor:'#424242'}),React.createElement('stop',{offset:'55%',stopColor:'#2c2c2c'}),React.createElement('stop',{offset:'100%',stopColor:'#181818'})),React.createElement('linearGradient',{id:'msLG',x1:'0%',y1:'0%',x2:'100%',y2:'100%'},React.createElement('stop',{offset:'0%',stopColor:'#3c3c3c'}),React.createElement('stop',{offset:'100%',stopColor:'#262626'}))),
+            React.createElement('ellipse',{cx:27,cy:73,rx:20,ry:4,fill:'rgba(0,0,0,0.45)'}),
+            React.createElement('path',{d:'M8,24 Q7,9 27,7 Q47,9 46,24 L48,58 Q48,70 27,70 Q6,70 6,58 Z',fill:'url(#msBG)',style:{filter:'drop-shadow(1px 2px 6px rgba(0,0,0,0.5))'}}),
+            React.createElement('path',{d:'M8,24 Q7,9 27,7 L27,36 L9,38 Z',fill:'url(#msLG)',stroke:'#1a1a1a',strokeWidth:0.8}),
+            React.createElement('path',{d:'M46,24 Q47,9 27,7 L27,36 L45,38 Z',fill:'url(#msLG)',stroke:'#1a1a1a',strokeWidth:0.8}),
+            React.createElement('line',{x1:27,y1:7,x2:27,y2:36,stroke:'#141414',strokeWidth:2}),
+            React.createElement('rect',{x:21,y:14,width:12,height:20,rx:6,fill:'#141414',stroke:'#333',strokeWidth:0.5}),
+            React.createElement('rect',{x:22,y:16,width:10,height:16,rx:5,fill:'#252525'}),
+            ...[0,1,2,3,4].map(i=>React.createElement('rect',{key:i,x:22,y:17+i*3,width:10,height:2,rx:1,fill:'#3a3a3a'})),
+            React.createElement('text',{x:27,y:60,textAnchor:'middle',fontFamily:'Arial,sans-serif',fontSize:5,fill:'rgba(255,255,255,0.18)',fontWeight:'bold',letterSpacing:1},'AOC'),
+            React.createElement('path',{d:'M12,12 Q27,8 42,12',stroke:'rgba(255,255,255,0.1)',strokeWidth:1.5,fill:'none',strokeLinecap:'round'})
+          )
+        ),
+        // Pomodoro clock
+        React.createElement('div',{onClick:()=>toggle('pomodoro'),style:{cursor:'pointer',marginBottom:20,flexShrink:0,transition:'transform 0.2s,filter 0.2s',transform:panel==='pomodoro'?'translateY(-12px) scale(1.1)':'translateY(0) scale(1)',filter:panel==='pomodoro'?`drop-shadow(0 0 18px ${T.accent}ee)`:'drop-shadow(0 6px 10px rgba(0,0,0,0.55))'}},
+          React.createElement(RealisticClock,{timeStr:pomoTimeStr,mode:pomoState.mode,running:pomoState.running,accent:T.accent})
+        ),
+        // Launcher phone
+        React.createElement('div',{onClick:()=>toggle('launcher'),style:{cursor:'pointer',marginBottom:18,flexShrink:0,transition:'transform 0.2s,filter 0.2s',transform:panel==='launcher'?'translateY(-12px) scale(1.1)':'translateY(0) scale(1)',filter:panel==='launcher'?`drop-shadow(0 0 18px ${T.accent}ee)`:'drop-shadow(0 6px 10px rgba(0,0,0,0.55))'}},
+          React.createElement(RealisticPhone,{icons:launchIcons,badge:launchCount})
+        )
+      )
+    ),
+    showSearch&&React.createElement(SearchModal,{appData,onClose:()=>setShowSearch(false),onNavigate:p=>{setPanel(p);setShowSearch(false);},T}),
+    showSettings&&React.createElement(SettingsModal,{settings,onSave:saveSettings,onClose:()=>setShowSettings(false),onExport:exportData,onImport:importData,T}),
+    React.createElement(ToastContainer,{toasts,T})
+  );
+}
+
+ReactDOM.render(React.createElement(App),document.getElementById('root'));
+</script>
+</body>
+</html>
